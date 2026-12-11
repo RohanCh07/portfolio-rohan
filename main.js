@@ -176,29 +176,6 @@
     while (n) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
     return { left: x - window.scrollX, top: y - window.scrollY, width: el.offsetWidth, height: el.offsetHeight };
   }
-  // where the nth letter (spaces not counted) of a heading sits: its left edge, its line's
-  // baseline and its font size, so a point can be placed on the letter's own outline
-  function letterPos(host, n) {
-    if (!host || !host.getClientRects().length) return null;
-    var seen = 0, found = null;
-    $$('.line > span', host).some(function (sp) {
-      var tn = sp.firstChild; if (!tn || tn.nodeType !== 3) return false;
-      for (var i = 0; i < tn.length; i++) {
-        if (!tn.data[i].trim()) continue;
-        if (seen++ !== n) continue;
-        var rg = document.createRange(); rg.setStart(tn, i); rg.setEnd(tn, i + 1);
-        var probe = document.createElement('span');
-        probe.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
-        sp.appendChild(probe);
-        found = { x: rg.getBoundingClientRect().left, base: probe.getBoundingClientRect().top, em: parseFloat(getComputedStyle(sp).fontSize) || 0 };
-        sp.removeChild(probe);
-        return true;
-      }
-      return false;
-    });
-    return found;
-  }
-
   function buildThread() {
     if (!svg || !main) return;
     placeRoad(); placePlug();
@@ -230,16 +207,7 @@
           }
           return;
         }
-        if (tok.indexOf('ch:') === 0) {
-          // ch:elementId:n:ex,ey — a point relative to the nth letter of a heading (spaces not
-          // counted), in ems of its font: ex from the letter's left edge, ey up from its baseline.
-          // Used to run the thread along the outline of a letter at any screen size.
-          var cb = tok.split(':'), host = document.getElementById(cb[1]), lp = letterPos(host, parseInt(cb[2], 10));
-          if (!lp) return;
-          var cq = cb[3].split(',');
-          // a trailing ',s' eases the turn where the thread joins or leaves the outline, without a knot
-          pt = { x: lp.x - mRect.left + parseFloat(cq[0]) * lp.em, y: lp.base - mRect.top - parseFloat(cq[1]) * lp.em, flag: cq[2] === 's' ? '' : (cq[2] || ''), line: cq[2] === 's' };
-        } else if (tok.indexOf('a:') === 0) {
+        if (tok.indexOf('a:') === 0) {
           // a:elementId:fx,fy[,flag] — a point relative to an element's box
           var bits = tok.split(':'), target = document.getElementById(bits[1]);
           if (!target || !target.getClientRects().length) return;
@@ -382,46 +350,99 @@
     svg.appendChild(pullPath);
     var figById = {};
     figs.forEach(function (f) { if (f.start != null) figById[f.id] = f; });
-    // the hero's stretch is drawn on its own when the page opens; a copy in front of every other
-    // letter of the name makes it look threaded through the letters
+    // the hero's stretch is drawn on its own when the page opens
     var heroEnd = bandEnd[0] || 0, front = [];
-    var heroIn = $('.hero .band__inner'), heroTitleEl = document.getElementById('heroTitle');
     var oldFront = $('.thread-front'); if (oldFront) oldFront.remove();
-    if (heroIn && heroTitleEl && !reduceMotion) {
-      var hr = heroIn.getBoundingClientRect();
-      var fsvg = mk('svg', { 'class': 'thread-front', width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, 'aria-hidden': 'true' });
-      fsvg.style.left = (mRect.left - hr.left) + 'px'; fsvg.style.top = (mRect.top - hr.top) + 'px';
-      var defs = mk('defs', {}), mask = mk('mask', { id: 'threadWeave', maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: W, height: H });
-      mask.appendChild(mk('rect', { x: 0, y: 0, width: W, height: H, fill: 'black' }));
-      var li = 0;
-      $$('.line > span', heroTitleEl).forEach(function (sp) {
-        var tn = sp.firstChild; if (!tn || tn.nodeType !== 3) return;
-        for (var ci = 0; ci < tn.length; ci++) {
-          if (!tn.data[ci].trim()) continue;
-          var rg = document.createRange(); rg.setStart(tn, ci); rg.setEnd(tn, ci + 1);
-          var cr = rg.getBoundingClientRect();
-          if (li++ % 2 === 0) mask.appendChild(mk('rect', { x: cr.left - mRect.left, y: cr.top - mRect.top, width: cr.width, height: cr.height, fill: 'white' }));
-        }
-      });
-      defs.appendChild(mask); fsvg.appendChild(defs);
-      var fg = mk('g', { mask: 'url(#threadWeave)' });
-      pieces.forEach(function (pc) {
-        if (pc.start >= heroEnd) return;
-        var c = mk('path', { d: pc.el.getAttribute('d'), pathLength: pc.len.toFixed(2) });
-        c.style.strokeDasharray = pc.len + ' ' + pc.len; c.style.strokeDashoffset = pc.el.style.strokeDashoffset;
-        fg.appendChild(c); front.push({ el: c, start: pc.start, len: pc.len });
-      });
-      fsvg.appendChild(fg);
-      heroIn.appendChild(fsvg);
-    }
-    T = { heroEnd: heroEnd, front: front, gaps: geo.gaps, path: path, total: total, lens: lens, maxY: maxY, xs: xs, ys: ys, step: step, nodes: nodes, head: head, ring: ring,
+    // the thread never runs across text: everything it draws sits in one group, masked wherever
+    // there are words on the page (see maskText), so it seems to pass behind them
+    var tdefs = mk('defs', {}), tmask = mk('mask', { id: 'threadText', maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: W, height: H });
+    var tg = mk('g', { mask: 'url(#threadText)' });
+    while (svg.firstChild) tg.appendChild(svg.firstChild);
+    tdefs.appendChild(tmask); svg.appendChild(tdefs); svg.appendChild(tg);
+    T = { textMask: tmask, heroEnd: heroEnd, front: front, gaps: geo.gaps, path: path, total: total, lens: lens, maxY: maxY, xs: xs, ys: ys, step: step, nodes: nodes, head: head, ring: ring,
           bands: bandEls, bandEnd: bandEnd, figs: figs.filter(function (f) { return f.start != null; }), figById: figById, pull: pullPath, pieces: pieces, mainTop: mRect.top + window.scrollY };
     if (threadNow > total) threadNow = total;
     if (reduceMotion) threadNow = total;                         // no drawing animation: show it all
     threadGoal = Math.min(threadGoal, total);
     paintThread(threadNow);
     drawThread();
+    maskText();
   }
+
+  /* ---------- keep the thread off text ----------
+     Every run of words in the page (headings, paragraphs, labels, the words on cards and stickers)
+     gets a box in the thread's mask, so the thread is hidden wherever it would cross text. Boxes
+     hug the letters (cap height to descenders), not the whole line box. Cards, stickers and other
+     shapes are not masked: the thread may still cross them. */
+  var ascents = {};
+  function ascentOf(cs) {
+    // how far the top of a font's text box sits above its baseline, as a share of the font size
+    var key = cs.fontFamily + '|' + cs.fontWeight;
+    if (ascents[key] != null) return ascents[key];
+    var box = document.createElement('span'), probe = document.createElement('span');
+    box.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap;line-height:normal;font-size:100px';
+    box.style.fontFamily = cs.fontFamily; box.style.fontWeight = cs.fontWeight;
+    box.textContent = 'Hg';
+    probe.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+    box.appendChild(probe); document.body.appendChild(box);
+    var rg = document.createRange(); rg.selectNodeContents(box.firstChild);
+    var a = (probe.getBoundingClientRect().top - rg.getBoundingClientRect().top) / 100;
+    box.remove();
+    return (ascents[key] = a > 0 && a < 2 ? a : 0.9);
+  }
+  function maskText() {
+    if (!T || !T.textMask || !main) return;
+    var m = T.textMask, mRect = main.getBoundingClientRect();
+    var W = main.clientWidth, H = main.scrollHeight;
+    while (m.firstChild) m.removeChild(m.firstChild);
+    m.appendChild(mk('rect', { x: 0, y: 0, width: W, height: H, fill: 'white' }));
+    var pinned = new Map(), styles = new Map();
+    // text in fixed or sticky boxes moves against the page as it scrolls, so it can't be masked here
+    function movesWithScroll(el) {
+      if (!el || el === main) return false;
+      if (pinned.has(el)) return pinned.get(el);
+      var pos = getComputedStyle(el).position;
+      var v = pos === 'fixed' || pos === 'sticky' || movesWithScroll(el.parentElement);
+      pinned.set(el, v); return v;
+    }
+    var walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT, {
+      acceptNode: function (n) {
+        if (!n.data.trim()) return NodeFilter.FILTER_REJECT;
+        var el = n.parentElement;
+        if (!el || el.closest('.thread, .thread-front')) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    var PAD = 3, n, rg = document.createRange();
+    while ((n = walker.nextNode())) {
+      var el = n.parentElement;
+      if (movesWithScroll(el)) continue;
+      var cs = styles.get(el); if (!cs) { cs = getComputedStyle(el); styles.set(el, cs); }
+      if (cs.visibility === 'hidden') continue;
+      rg.selectNodeContents(n);
+      var rects = rg.getClientRects();
+      if (!rects.length) continue;
+      var inSvg = el instanceof SVGElement, fs = parseFloat(cs.fontSize) || 16;
+      var asc = inSvg ? 0 : ascentOf(cs), caps = cs.textTransform === 'uppercase';
+      for (var i = 0; i < rects.length; i++) {
+        var r = rects[i];
+        if (r.width < 1 || r.height < 1) continue;
+        var top = r.top, bottom = r.bottom;
+        if (!inSvg) {
+          var base = r.top + asc * fs;
+          top = Math.max(r.top, base - 0.78 * fs);
+          bottom = Math.min(r.bottom, base + (caps ? 0.05 : 0.24) * fs);
+        }
+        m.appendChild(mk('rect', { x: (r.left - mRect.left - PAD).toFixed(1), y: (top - mRect.top - PAD).toFixed(1), width: (r.width + PAD * 2).toFixed(1), height: (bottom - top + PAD * 2).toFixed(1), fill: 'black' }));
+      }
+    }
+  }
+  // words that slide or drop into place (reveals, the board's papers) are masked again once they settle
+  var maskTo = null;
+  function maskSoon() { clearTimeout(maskTo); maskTo = setTimeout(maskText, 160); }
+  document.addEventListener('transitionend', function (e) { if (/translate|transform|rotate|scale|top|left|margin/.test(e.propertyName)) maskSoon(); }, true);
+  document.addEventListener('animationend', maskSoon, true);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(maskSoon);
 
   // The thread is pulled by the scroll: it is drawn exactly down to a line two-thirds of the way
   // down the screen, so its tip is always in view and stops the moment you stop.
