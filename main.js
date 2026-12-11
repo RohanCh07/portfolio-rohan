@@ -176,6 +176,29 @@
     while (n) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
     return { left: x - window.scrollX, top: y - window.scrollY, width: el.offsetWidth, height: el.offsetHeight };
   }
+  // where the nth letter (spaces not counted) of a heading sits: its left edge, its line's
+  // baseline and its font size, so a point can be placed on the letter's own outline
+  function letterPos(host, n) {
+    if (!host || !host.getClientRects().length) return null;
+    var seen = 0, found = null;
+    $$('.line > span', host).some(function (sp) {
+      var tn = sp.firstChild; if (!tn || tn.nodeType !== 3) return false;
+      for (var i = 0; i < tn.length; i++) {
+        if (!tn.data[i].trim()) continue;
+        if (seen++ !== n) continue;
+        var rg = document.createRange(); rg.setStart(tn, i); rg.setEnd(tn, i + 1);
+        var probe = document.createElement('span');
+        probe.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+        sp.appendChild(probe);
+        found = { x: rg.getBoundingClientRect().left, base: probe.getBoundingClientRect().top, em: parseFloat(getComputedStyle(sp).fontSize) || 0 };
+        sp.removeChild(probe);
+        return true;
+      }
+      return false;
+    });
+    return found;
+  }
+
   function buildThread() {
     if (!svg || !main) return;
     placeRoad(); placePlug();
@@ -207,7 +230,15 @@
           }
           return;
         }
-        if (tok.indexOf('a:') === 0) {
+        if (tok.indexOf('ch:') === 0) {
+          // ch:elementId:n:ex,ey — a point relative to the nth letter of a heading (spaces not
+          // counted), in ems of its font: ex from the letter's left edge, ey up from its baseline.
+          // Used to run the thread along the outline of a letter at any screen size.
+          var cb = tok.split(':'), host = document.getElementById(cb[1]), lp = letterPos(host, parseInt(cb[2], 10));
+          if (!lp) return;
+          var cq = cb[3].split(',');
+          pt = { x: lp.x - mRect.left + parseFloat(cq[0]) * lp.em, y: lp.base - mRect.top - parseFloat(cq[1]) * lp.em, flag: cq[2] || '' };
+        } else if (tok.indexOf('a:') === 0) {
           // a:elementId:fx,fy[,flag] — a point relative to an element's box
           var bits = tok.split(':'), target = document.getElementById(bits[1]);
           if (!target || !target.getClientRects().length) return;
@@ -355,32 +386,6 @@
     var heroEnd = bandEnd[0] || 0, front = [];
     var heroIn = $('.hero .band__inner'), heroTitleEl = document.getElementById('heroTitle');
     var oldFront = $('.thread-front'); if (oldFront) oldFront.remove();
-    // a C has an open mouth, so a thread passing behind it would show through the gap and look
-    // like it runs in front of the letter. Hide the hero's thread over every C that it goes behind,
-    // so it comes out cleanly from behind the letter.
-    if (heroTitleEl) {
-      var cMask = null, ci2 = 0, em = parseFloat(getComputedStyle(heroTitleEl).fontSize) || 0;
-      $$('.line > span', heroTitleEl).forEach(function (sp) {
-        var tn = sp.firstChild; if (!tn || tn.nodeType !== 3) return;
-        for (var k = 0; k < tn.length; k++) {
-          if (!tn.data[k].trim()) continue;
-          var behind = reduceMotion || ci2++ % 2 === 1;
-          if (!behind || tn.data[k].toUpperCase() !== 'C') continue;
-          var rg = document.createRange(); rg.setStart(tn, k); rg.setEnd(tn, k + 1);
-          var cr = rg.getBoundingClientRect();
-          if (!cMask) {
-            cMask = mk('mask', { id: 'threadBehindC', maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: W, height: H });
-            cMask.appendChild(mk('rect', { x: 0, y: 0, width: W, height: H, fill: 'white' }));
-          }
-          cMask.appendChild(mk('rect', { x: cr.left - mRect.left, y: cr.top - mRect.top, width: cr.width + em * 0.07, height: cr.height, fill: 'black' }));
-        }
-      });
-      if (cMask) {
-        var cDefs = mk('defs', {}); cDefs.appendChild(cMask); svg.insertBefore(cDefs, svg.firstChild);
-        pieces.forEach(function (pc) { if (pc.start < heroEnd) pc.el.setAttribute('mask', 'url(#threadBehindC)'); });
-        head.setAttribute('mask', 'url(#threadBehindC)'); ring.setAttribute('mask', 'url(#threadBehindC)');
-      }
-    }
     if (heroIn && heroTitleEl && !reduceMotion) {
       var hr = heroIn.getBoundingClientRect();
       var fsvg = mk('svg', { 'class': 'thread-front', width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, 'aria-hidden': 'true' });
