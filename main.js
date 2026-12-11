@@ -921,12 +921,17 @@
       stage.style.height = STAGE_H + 'px';
     }
     function fit() {
-      if (window.innerWidth <= 900) { stage.style.transform = ''; board.style.height = ''; return; }
+      // the board is sized with zoom, not a transform: a scaled layer leaves stale, pixelated copies of
+      // the papers (and their text) painted on the felt, while zoom lays the papers out at their real
+      // size so the browser repaints them normally and text stays sharp
+      stage.style.transform = ''; stage.style.zoom = ''; stage.style.marginLeft = '';
+      if (window.innerWidth <= 900) { board.style.height = ''; return; }
       layout();
       // never scale the papers up past laptop size; on big screens the board is centered instead
       var k = Math.min(board.clientWidth / STAGE_W, 1.1);
       var dx = Math.max(0, (board.clientWidth - STAGE_W * k) / 2);
-      stage.style.transform = 'translateX(' + dx.toFixed(1) + 'px) scale(' + k + ')';
+      stage.style.zoom = k.toFixed(4);
+      stage.style.marginLeft = (dx / k).toFixed(1) + 'px';
       board.style.height = (STAGE_H * k) + 'px';
       if (typeof buildThread === 'function' && T) buildThread();
     }

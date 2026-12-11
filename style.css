@@ -1793,13 +1793,13 @@ html { scrollbar-gutter: stable; }
 }
 .study-next__name[style] { font-size: min(clamp(3rem, 13vw, 13rem), calc((100vw - 2.6rem - 3.5rem) / (var(--n) * .82))); overflow-wrap: normal; }
 
-/* board repaint fix: papers drop in with a scale/rotate under a scaled stage while carrying drop-shadow
-   filters and clip-paths; without their own layers the browser leaves stale ghost copies of a paper
-   (text and all) on the felt behind it. Give the stage and every paper a layer of its own and keep the
-   board's painting contained so old tiles get thrown away. */
-.board { isolation: isolate; contain: paint; }
-.board__stage { will-change: transform; backface-visibility: hidden; }
-.board__stage > .pp { will-change: transform, opacity; backface-visibility: hidden; }
+/* board repaint fix: the stage is sized with zoom (see main.js), not a scale transform, so no paper is
+   painted into a scaled layer. Forced layers (will-change, backface-visibility) are left off on purpose:
+   they rasterize the papers' text at the wrong scale, which shows as pixelated, broken text and as stale
+   copies of a paper left on the felt. */
+.board { isolation: isolate; }
+.board__stage { transform-origin: 0 0; }
+@media (max-width: 900px) { .board__stage { zoom: 1 !important; margin-left: 0 !important; } }
 
 /* =========================================================
    screen sizes: keep big screens at laptop proportions, calm phones down
