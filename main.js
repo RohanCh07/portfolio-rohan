@@ -934,7 +934,23 @@
       stage.style.marginLeft = (dx / k).toFixed(1) + 'px';
       board.style.height = (STAGE_H * k) + 'px';
       if (typeof buildThread === 'function' && T) buildThread();
+      repaintBoard();
     }
+    // Some browsers don't clear the felt where a paper used to be after it drops in, tilts on hover or
+    // gets re-laid out, so stale, broken copies of its text stay painted on the board. Once anything on
+    // the board has finished moving, change the felt's colour by an invisible amount: that makes the
+    // browser repaint the whole board from scratch and wipes those leftovers.
+    var repaintTimer, repaintFlip = false;
+    function repaintBoard() {
+      clearTimeout(repaintTimer);
+      repaintTimer = setTimeout(function () {
+        repaintFlip = !repaintFlip;
+        board.style.backgroundColor = repaintFlip ? '#1b1a18' : '#1b1a17';
+      }, 80);
+    }
+    stage.addEventListener('transitionend', repaintBoard);
+    stage.addEventListener('animationend', repaintBoard);
+    window.addEventListener('scroll', function () { var r = board.getBoundingClientRect(); if (r.top < window.innerHeight && r.bottom > 0) repaintBoard(); }, { passive: true });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
     var pinFor = function (i) { return pins.filter(function (p) { return p.dataset.for === String(i); })[0]; };
     fit();
