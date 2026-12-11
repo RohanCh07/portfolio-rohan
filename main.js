@@ -237,7 +237,8 @@
           var cb = tok.split(':'), host = document.getElementById(cb[1]), lp = letterPos(host, parseInt(cb[2], 10));
           if (!lp) return;
           var cq = cb[3].split(',');
-          pt = { x: lp.x - mRect.left + parseFloat(cq[0]) * lp.em, y: lp.base - mRect.top - parseFloat(cq[1]) * lp.em, flag: cq[2] || '' };
+          // a trailing ',s' eases the turn where the thread joins or leaves the outline, without a knot
+          pt = { x: lp.x - mRect.left + parseFloat(cq[0]) * lp.em, y: lp.base - mRect.top - parseFloat(cq[1]) * lp.em, flag: cq[2] === 's' ? '' : (cq[2] || ''), line: cq[2] === 's' };
         } else if (tok.indexOf('a:') === 0) {
           // a:elementId:fx,fy[,flag] — a point relative to an element's box
           var bits = tok.split(':'), target = document.getElementById(bits[1]);
