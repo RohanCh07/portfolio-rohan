@@ -1792,3 +1792,11 @@ html { scrollbar-gutter: stable; }
   .study-steps--thread .study-step { border-top: 2px solid var(--signal); }
 }
 .study-next__name[style] { font-size: min(clamp(3rem, 13vw, 13rem), calc((100vw - 2.6rem - 3.5rem) / (var(--n) * .82))); overflow-wrap: normal; }
+
+/* board repaint fix: papers drop in with a scale/rotate under a scaled stage while carrying drop-shadow
+   filters and clip-paths; without their own layers the browser leaves stale ghost copies of a paper
+   (text and all) on the felt behind it. Give the stage and every paper a layer of its own and keep the
+   board's painting contained so old tiles get thrown away. */
+.board { isolation: isolate; contain: paint; }
+.board__stage { will-change: transform; backface-visibility: hidden; }
+.board__stage > .pp { will-change: transform, opacity; backface-visibility: hidden; }
