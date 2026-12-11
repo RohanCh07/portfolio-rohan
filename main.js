@@ -390,11 +390,57 @@
     box.remove();
     return (ascents[key] = a > 0 && a < 2 ? a : 0.9);
   }
+  var owners = new Map();   // text node -> the mask boxes drawn for it
+  var PAD = 3, maskRange = document.createRange();
+  function textNodesIn(root) {
+    return document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode: function (n) {
+        if (!n.data.trim()) return NodeFilter.FILTER_REJECT;
+        var el = n.parentElement;
+        if (!el || el.closest('.thread, .thread-front')) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+  }
+  // the boxes that hug one text node's letters, in main's coordinates
+  function boxesFor(n, cs, mRect) {
+    var out = [];
+    if (cs.visibility === 'hidden' || cs.display === 'none') return out;
+    maskRange.selectNodeContents(n);
+    var rects = maskRange.getClientRects();
+    if (!rects.length) return out;
+    var el = n.parentElement, inSvg = el instanceof SVGElement, fs = parseFloat(cs.fontSize) || 16;
+    var asc = inSvg ? 0 : ascentOf(cs), caps = cs.textTransform === 'uppercase';
+    for (var i = 0; i < rects.length; i++) {
+      var r = rects[i];
+      if (r.width < 1 || r.height < 1) continue;
+      var top = r.top, bottom = r.bottom;
+      if (!inSvg) {
+        var base = r.top + asc * fs;
+        top = Math.max(r.top, base - 0.78 * fs);
+        bottom = Math.min(r.bottom, base + (caps ? 0.05 : 0.24) * fs);
+      }
+      out.push([(r.left - mRect.left - PAD).toFixed(1), (top - mRect.top - PAD).toFixed(1), (r.width + PAD * 2).toFixed(1), (bottom - top + PAD * 2).toFixed(1)]);
+    }
+    return out;
+  }
+  function drawBoxes(n, boxes) {
+    var m = T.textMask, old = owners.get(n) || [], keep = [];
+    for (var i = 0; i < boxes.length; i++) {
+      var b = boxes[i], r = old[i];
+      if (!r) { r = mk('rect', { fill: 'black' }); m.appendChild(r); }
+      r.setAttribute('x', b[0]); r.setAttribute('y', b[1]); r.setAttribute('width', b[2]); r.setAttribute('height', b[3]);
+      keep.push(r);
+    }
+    for (var j = boxes.length; j < old.length; j++) old[j].remove();
+    if (keep.length) owners.set(n, keep); else owners.delete(n);
+  }
   function maskText() {
     if (!T || !T.textMask || !main) return;
     var m = T.textMask, mRect = main.getBoundingClientRect();
     var W = main.clientWidth, H = main.scrollHeight;
     while (m.firstChild) m.removeChild(m.firstChild);
+    owners = new Map();
     m.appendChild(mk('rect', { x: 0, y: 0, width: W, height: H, fill: 'white' }));
     var pinned = new Map(), styles = new Map();
     // text in fixed or sticky boxes moves against the page as it scrolls, so it can't be masked here
@@ -405,43 +451,52 @@
       var v = pos === 'fixed' || pos === 'sticky' || movesWithScroll(el.parentElement);
       pinned.set(el, v); return v;
     }
-    var walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT, {
-      acceptNode: function (n) {
-        if (!n.data.trim()) return NodeFilter.FILTER_REJECT;
-        var el = n.parentElement;
-        if (!el || el.closest('.thread, .thread-front')) return NodeFilter.FILTER_REJECT;
-        return NodeFilter.FILTER_ACCEPT;
-      }
-    });
-    var PAD = 3, n, rg = document.createRange();
+    var walker = textNodesIn(main), n;
     while ((n = walker.nextNode())) {
       var el = n.parentElement;
       if (movesWithScroll(el)) continue;
       var cs = styles.get(el); if (!cs) { cs = getComputedStyle(el); styles.set(el, cs); }
-      if (cs.visibility === 'hidden') continue;
-      rg.selectNodeContents(n);
-      var rects = rg.getClientRects();
-      if (!rects.length) continue;
-      var inSvg = el instanceof SVGElement, fs = parseFloat(cs.fontSize) || 16;
-      var asc = inSvg ? 0 : ascentOf(cs), caps = cs.textTransform === 'uppercase';
-      for (var i = 0; i < rects.length; i++) {
-        var r = rects[i];
-        if (r.width < 1 || r.height < 1) continue;
-        var top = r.top, bottom = r.bottom;
-        if (!inSvg) {
-          var base = r.top + asc * fs;
-          top = Math.max(r.top, base - 0.78 * fs);
-          bottom = Math.min(r.bottom, base + (caps ? 0.05 : 0.24) * fs);
-        }
-        m.appendChild(mk('rect', { x: (r.left - mRect.left - PAD).toFixed(1), y: (top - mRect.top - PAD).toFixed(1), width: (r.width + PAD * 2).toFixed(1), height: (bottom - top + PAD * 2).toFixed(1), fill: 'black' }));
-      }
+      drawBoxes(n, boxesFor(n, cs, mRect));
     }
+    // anything already moving when the page settled (the toolset strip) is followed too
+    if (document.getAnimations) document.getAnimations().forEach(function (a) {
+      var t = a.effect && a.effect.target;
+      if (!t || a.playState !== 'running' || (window.CSSTransition && a instanceof CSSTransition)) return;
+      startMoving({ type: 'animationstart', target: t });
+    });
   }
-  // words that slide or drop into place (reveals, the board's papers) are masked again once they settle
+  // words that slide, drop or scroll into place (reveals, the board's papers, the toolset strip) are
+  // followed frame by frame while they move, so the gaps in the thread move with them
+  var moving = new Set(), following = false;
+  function follow() {
+    if (!T || !T.textMask || !moving.size) { following = false; return; }
+    var mRect = main.getBoundingClientRect(), vh = window.innerHeight;
+    moving.forEach(function (el) {
+      if (!el.isConnected || !main.contains(el)) { moving.delete(el); return; }
+      var r = el.getBoundingClientRect();
+      if (r.bottom < -200 || r.top > vh + 200) return;
+      var walker = textNodesIn(el), n;
+      while ((n = walker.nextNode())) drawBoxes(n, boxesFor(n, getComputedStyle(n.parentElement), mRect));
+    });
+    requestAnimationFrame(follow);
+  }
+  function startMoving(e) {
+    var el = e.target;
+    if (!(el instanceof Element) || !main || !main.contains(el) || el.closest('.thread, .thread-front') || !el.textContent.trim()) return;
+    if (e.type === 'transitionrun' && !/translate|transform|rotate|scale|top|left|margin/.test(e.propertyName)) return;
+    moving.add(el);
+    if (!following) { following = true; requestAnimationFrame(follow); }
+  }
+  function stopMoving(e) {
+    if (e.type.indexOf('transition') === 0 && !/translate|transform|rotate|scale|top|left|margin/.test(e.propertyName)) return;
+    if (!moving.has(e.target)) return;
+    moving.delete(e.target);
+    maskSoon();
+  }
   var maskTo = null;
   function maskSoon() { clearTimeout(maskTo); maskTo = setTimeout(maskText, 160); }
-  document.addEventListener('transitionend', function (e) { if (/translate|transform|rotate|scale|top|left|margin/.test(e.propertyName)) maskSoon(); }, true);
-  document.addEventListener('animationend', maskSoon, true);
+  ['transitionrun', 'animationstart'].forEach(function (t) { document.addEventListener(t, startMoving, true); });
+  ['transitionend', 'transitioncancel', 'animationend', 'animationcancel'].forEach(function (t) { document.addEventListener(t, stopMoving, true); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(maskSoon);
 
   // The thread is pulled by the scroll: it is drawn exactly down to a line two-thirds of the way
