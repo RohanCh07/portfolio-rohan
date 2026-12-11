@@ -896,8 +896,10 @@
     // Masonry: three equal columns, each paper goes into the shortest column, so the board is evenly filled.
     var COLS = 3, PAD_X = 64, PAD_TOP = 70, PAD_BOTTOM = 80, GAP_X = 46, GAP_Y = 64;
     function layout() {
-      // narrower boards get two columns, so the text never shrinks below an easy reading size
-      COLS = board.clientWidth < 1150 ? 2 : 3; STAGE_W = COLS === 3 ? 1400 : 980;
+      // narrower boards get two columns, so the text never shrinks below an easy reading size;
+      // very wide boards get a fourth column, so the papers don't blow up on big screens
+      var bw = board.clientWidth;
+      COLS = bw < 1150 ? 2 : bw < 1750 ? 3 : 4; STAGE_W = COLS === 4 ? 1840 : COLS === 3 ? 1400 : 980;
       stage.style.width = STAGE_W + 'px';
       var colW = (STAGE_W - PAD_X * 2 - GAP_X * (COLS - 1)) / COLS, cols = [];
       for (var c = 0; c < COLS; c++) cols.push(PAD_TOP);
@@ -921,8 +923,10 @@
     function fit() {
       if (window.innerWidth <= 900) { stage.style.transform = ''; board.style.height = ''; return; }
       layout();
-      var k = board.clientWidth / STAGE_W;
-      stage.style.transform = 'scale(' + k + ')';
+      // never scale the papers up past laptop size; on big screens the board is centered instead
+      var k = Math.min(board.clientWidth / STAGE_W, 1.1);
+      var dx = Math.max(0, (board.clientWidth - STAGE_W * k) / 2);
+      stage.style.transform = 'translateX(' + dx.toFixed(1) + 'px) scale(' + k + ')';
       board.style.height = (STAGE_H * k) + 'px';
       if (typeof buildThread === 'function' && T) buildThread();
     }

@@ -1800,3 +1800,50 @@ html { scrollbar-gutter: stable; }
 .board { isolation: isolate; contain: paint; }
 .board__stage { will-change: transform; backface-visibility: hidden; }
 .board__stage > .pp { will-change: transform, opacity; backface-visibility: hidden; }
+
+/* =========================================================
+   screen sizes: keep big screens at laptop proportions, calm phones down
+   ========================================================= */
+/* big screens: headings stop growing at their 1600px size instead of following the window width */
+@media (min-width: 1600px) {
+  .hero--stickers .hero__title { font-size: 13.9rem; }
+  .intro__title { font-size: 6.9rem; }
+  .caps__title { font-size: 6.6rem; }
+  .board__title { font-size: 8rem; }
+  .about__title { font-size: 5.8rem; }
+  .contact__title { font-size: 6.3rem; }
+  .contact__cta { font-size: 4rem; }
+  .study-hero__name[style] { font-size: min(11rem, calc((100vw - 2.6rem) / (var(--n) * .82))); }
+  .study-next__name[style] { font-size: min(11rem, calc((100vw - 2.6rem - 3.5rem) / (var(--n) * .82))); }
+  .study-h2 { font-size: 4.4rem; }
+  .study-h2--big { font-size: 6rem; }
+  .study-stats dd { font-size: 4.4rem; }
+}
+/* very big screens: a little more breathing room at the sides */
+@media (min-width: 2200px) {
+  :root { --pad: clamp(3rem, 6vw, 10rem); }
+}
+/* phones: smaller headings and board text */
+@media (max-width: 520px) {
+  .intro__title { font-size: 2.2rem; }
+  .caps__title { font-size: 2.1rem; }
+  .board__title { font-size: 3.2rem; }
+  .xp--road .xp__title { font-size: 2.6rem; }
+  .about__title { font-size: 2.1rem; }
+  .contact__title { font-size: 2.2rem; }
+  .contact__cta { font-size: 1.5rem; }
+  .study-h2 { font-size: 1.8rem; }
+  .study-h2--big { font-size: 2.1rem; }
+  .study-h3 { font-size: 1.35rem; }
+  .study-stats dd { font-size: 1.9rem; }
+  .study-hero__name[style] { font-size: min(2.8rem, calc((100vw - 2.6rem) / (var(--n) * .82))); }
+  .study-next__name { font-size: 2.6rem; }
+  .study-next__name[style] { font-size: min(2.6rem, calc((100vw - 2.6rem - 3.5rem) / (var(--n) * .82))); }
+  .study-hero__pitch { font-size: 1.1rem; }
+  .pp__name--xl, .pp__name--l { font-size: 36px; }
+  .pp__name--m, .pp__name--s { font-size: 24px; }
+  .pp__d { font-size: 14px; }
+  .pp__note { font-size: 12px; }
+  .rc__brand { font-size: 32px; }
+  .tk__route { font-size: 24px; }
+}
