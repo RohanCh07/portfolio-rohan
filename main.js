@@ -242,17 +242,27 @@
           var nStr = Math.round(turns * 2), pitch = (wr - wl) / nStr, wi = wraps.length;
           wraps.push({ el: wb[1] }); wel.setAttribute('data-wound', '');
           var xAt = function (k) { return dir > 0 ? wl + pitch * k : wr - pitch * k; };
+          var bend = pitch * 0.07;
+          // where it goes over an edge the thread bends round in a small arc, not a point
+          var over = function (k, atTop, frontAfter) {
+            var x = xAt(k), y = atTop ? wTop : wBot, s2 = atTop ? -1 : 1, ends = k === 0 || k === nStr;
+            if (ends) { pts.push({ x: x, y: y + s2 * edge, flag: '', band: bandIdx, wrap: wi, z: 0 }); return; }
+            var back = -dir;                                           // the side the last pass came from
+            pts.push({ x: x + back * bend, y: y + s2 * edge * 0.55, flag: '', band: bandIdx, wrap: wi, z: frontAfter ? -0.5 : 0.5 });
+            pts.push({ x: x, y: y + s2 * edge, flag: '', band: bandIdx, wrap: wi, z: 0 });
+            pts.push({ x: x - back * bend, y: y + s2 * edge * 0.55, flag: '', band: bandIdx, wrap: wi, z: frontAfter ? 0.5 : -0.5 });
+          };
           for (var ks2 = 0; ks2 < nStr; ks2++) {
             var down = ks2 % 2 === 0, z2 = down ? 1 : -1;              // down the front, up the back
             var xa = xAt(ks2), xb = xAt(ks2 + 1);
             var ya = down ? wTop : wBot, yb = down ? wBot : wTop;
-            pts.push({ x: xa, y: down ? wTop - edge : wBot + edge, flag: '', band: bandIdx, wrap: wi, z: 0 });
-            for (var kk = 1; kk <= 12; kk++) {
-              var f2 = 0.04 + 0.92 * (kk - 1) / 11;
+            over(ks2, down, down);
+            for (var kk = 0; kk <= 10; kk++) {
+              var f2 = 0.12 + 0.76 * kk / 10;
               pts.push({ x: xa + (xb - xa) * f2, y: ya + (yb - ya) * f2, flag: '', band: bandIdx, wrap: wi, z: z2 });
             }
           }
-          pts.push({ x: xAt(nStr), y: nStr % 2 ? wBot + edge : wTop - edge, flag: '', band: bandIdx, wrap: wi, z: 0 });
+          over(nStr, nStr % 2 === 0, false);
           return;
         }
         if (tok.indexOf('a:') === 0) {
