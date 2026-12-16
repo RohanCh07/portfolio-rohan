@@ -611,7 +611,7 @@
   function endIntro() { intro = null; heroDrawn = true; introInput(false); unlockScroll(); drawThread(); }
   function introThread() {
     if (!T || reduceMotion) { heroDrawn = true; introInput(false); unlockScroll(); return; }
-    intro = { start: performance.now(), dur: 3800 };
+    intro = { start: performance.now(), dur: 3000 };
     (function frame(now) {
       if (!T) { endIntro(); return; }
       var end = T.heroEnd || lengthAtScreenLine();

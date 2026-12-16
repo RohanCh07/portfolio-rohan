@@ -1096,6 +1096,9 @@ body > .msg { z-index: 991; }
 .hero--stickers .band__inner { position: relative; }
 .hero--stickers .hero__title { font-size: clamp(3.6rem, 13.9vw, 16.5rem); line-height: .8; letter-spacing: -.07em; margin-top: auto; position: relative; z-index: 2; }
 .hero--stickers .hero__indent { padding-left: .6em; }
+/* the red thread runs behind the name: the letters hide it and throw a soft shadow on it,
+   so it reads as a real thread passing round the back of them (invisible on the black ground) */
+.hero--stickers .hero__title { text-shadow: 0 .02em .03em rgba(0,0,0,.95), 0 .05em .12em rgba(0,0,0,.8); }
 .hero--stickers .hero__foot { position: relative; z-index: 3; }
 .stickers { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
 .sticker {
