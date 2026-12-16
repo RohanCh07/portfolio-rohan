@@ -230,19 +230,29 @@
           return;
         }
         if (tok.indexOf('w:') === 0) {
-          // w:elementId:turns — the thread winds round the element's letters like a real thread
-          // round an object: every other pass goes behind the letters, the rest cross in front
-          var wb = tok.split(':'), wel = document.getElementById(wb[1]), turns = parseFloat(wb[2]) || 3;
+          // w:elementId:turns[:l] — the thread is wound round the word like twine round a plank:
+          // straight passes cross the front of the letters, the passes between run behind them,
+          // and it bends tightly over the top and bottom edges. Winds rightwards, or leftwards with l.
+          // Whole turns end back at the top edge, half turns at the bottom.
+          var wb = tok.split(':'), wel = document.getElementById(wb[1]), turns = parseFloat(wb[2]) || 3, dir = wb[3] === 'l' ? -1 : 1;
           var box = letterBlock(wel, mRect);
           if (!box) return;
-          var R = (box.bottom - box.top) / 2 + box.fs * 0.1, cy = (box.top + box.bottom) / 2;
-          var pad = box.fs * 0.25, x0 = box.left - pad, span = box.right - box.left + pad * 2;
-          var lean = span / turns * 0.2, nW = Math.round(turns * 40), wi = wraps.length;
+          var fsW = box.fs, wTop = box.top - fsW * 0.015, wBot = box.bottom + fsW * 0.015, edge = fsW * 0.045;
+          var pad = fsW * 0.04, wl = box.left - pad, wr = box.right + pad;
+          var nStr = Math.round(turns * 2), pitch = (wr - wl) / nStr, wi = wraps.length;
           wraps.push({ el: wb[1] }); wel.setAttribute('data-wound', '');
-          for (var kw = 0; kw <= nW; kw++) {
-            var tw = Math.PI * 2 * turns * kw / nW, z = -Math.sin(tw);   // starts at the top, going behind
-            pts.push({ x: x0 + span * kw / nW + lean * z, y: cy - R * Math.cos(tw), flag: '', band: bandIdx, wrap: wi, z: z });
+          var xAt = function (k) { return dir > 0 ? wl + pitch * k : wr - pitch * k; };
+          for (var ks2 = 0; ks2 < nStr; ks2++) {
+            var down = ks2 % 2 === 0, z2 = down ? 1 : -1;              // down the front, up the back
+            var xa = xAt(ks2), xb = xAt(ks2 + 1);
+            var ya = down ? wTop : wBot, yb = down ? wBot : wTop;
+            pts.push({ x: xa, y: down ? wTop - edge : wBot + edge, flag: '', band: bandIdx, wrap: wi, z: 0 });
+            for (var kk = 1; kk <= 12; kk++) {
+              var f2 = 0.04 + 0.92 * (kk - 1) / 11;
+              pts.push({ x: xa + (xb - xa) * f2, y: ya + (yb - ya) * f2, flag: '', band: bandIdx, wrap: wi, z: z2 });
+            }
           }
+          pts.push({ x: xAt(nStr), y: nStr % 2 ? wBot + edge : wTop - edge, flag: '', band: bandIdx, wrap: wi, z: 0 });
           return;
         }
         if (tok.indexOf('a:') === 0) {
@@ -394,7 +404,7 @@
     // a wound stretch: the thread itself sits behind the letters (so they hide the back passes),
     // and a copy in a layer above them shows only the front passes, with a soft shadow on the letters
     wraps.forEach(function (wr, wi) {
-      var wel = document.getElementById(wr.el), host = wel && wel.parentElement;
+      var wel = document.getElementById(wr.el), host = wel && (wel.closest('.band__inner') || wel.parentElement);
       var wp = pts.filter(function (q) { return q.wrap === wi; });
       if (!host || wp.length < 2) return;
       var hr = host.getBoundingClientRect();
@@ -407,7 +417,7 @@
       // one white stroke along each front pass (fading in where it comes round the edge)
       var run = [];
       var flush = function () {
-        if (run.length > 1) fmask.appendChild(mk('path', { d: 'M' + run.map(function (q) { return q.x.toFixed(1) + ' ' + q.y.toFixed(1); }).join(' L'), fill: 'none', stroke: 'white', 'stroke-width': 9, 'stroke-linecap': 'round' }));
+        if (run.length > 1) fmask.appendChild(mk('path', { d: 'M' + run.map(function (q) { return q.x.toFixed(1) + ' ' + q.y.toFixed(1); }).join(' L'), fill: 'none', style: 'stroke:#fff;stroke-width:9px;stroke-linecap:round', 'stroke-width': 9 }));
         run = [];
       };
       wp.forEach(function (q) { if (q.z > 0.02) run.push(q); else flush(); });
@@ -416,7 +426,7 @@
       blur.appendChild(mk('feGaussianBlur', { stdDeviation: 2.2 }));
       defs.appendChild(fmask); defs.appendChild(blur); fsvg.appendChild(defs);
       var shade = mk('g', { 'class': 'thread-front__shade', mask: 'url(#' + mid + ')', filter: 'url(#' + fid + ')', transform: 'translate(3 5)' });
-      var fg = mk('g', { mask: 'url(#' + mid + ')' });
+      var fg = mk('g', { 'class': 'thread-front__ink', mask: 'url(#' + mid + ')' });
       var wStart = wp[0].len || 0, wEnd = wp[wp.length - 1].len || 0;
       pieces.forEach(function (pc) {
         if (pc.end < wStart || pc.start > wEnd) return;
@@ -591,7 +601,7 @@
   function endIntro() { intro = null; heroDrawn = true; introInput(false); unlockScroll(); drawThread(); }
   function introThread() {
     if (!T || reduceMotion) { heroDrawn = true; introInput(false); unlockScroll(); return; }
-    intro = { start: performance.now(), dur: 3000 };
+    intro = { start: performance.now(), dur: 3800 };
     (function frame(now) {
       if (!T) { endIntro(); return; }
       var end = T.heroEnd || lengthAtScreenLine();

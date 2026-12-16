@@ -1240,7 +1240,7 @@ body > .msg { z-index: 991; }
 
 /* hero thread: a second copy sits in front of every other letter of the name, so it weaves through it */
 .thread-front { position: absolute; z-index: 3; pointer-events: none; overflow: visible; }
-.thread-front path { fill: none; stroke: var(--signal); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.thread-front .thread-front__ink path, .thread-front .thread-front__shade path { fill: none; stroke: var(--signal); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .thread-front .thread-front__shade path { stroke: #000; stroke-opacity: .45; stroke-width: 3; }
 
 /* =========================================================
