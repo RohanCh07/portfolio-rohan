@@ -176,6 +176,28 @@
     while (n) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
     return { left: x - window.scrollX, top: y - window.scrollY, width: el.offsetWidth, height: el.offsetHeight };
   }
+  // the box the letters of an element actually fill (cap tops to baselines), in main's coordinates,
+  // measured where they rest even while they are still sliding in
+  function letterBlock(el, mRect) {
+    if (!el || !el.getClientRects().length) return null;
+    var cs = getComputedStyle(el), fs = parseFloat(cs.fontSize) || 16, asc = ascentOf(cs);
+    var b = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity, fs: fs };
+    var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), n, rg = document.createRange();
+    while ((n = walker.nextNode())) {
+      if (!n.data.trim()) continue;
+      var host = n.parentElement, lb = layoutBox(host), gr = host.getBoundingClientRect();
+      var dx = gr.left - lb.left, dy = gr.top - lb.top;      // how far it is still sliding
+      rg.selectNodeContents(n);
+      Array.prototype.forEach.call(rg.getClientRects(), function (r) {
+        var base = r.top - dy + asc * fs;
+        b.left = Math.min(b.left, r.left - dx); b.right = Math.max(b.right, r.right - dx);
+        b.top = Math.min(b.top, base - 0.7 * fs); b.bottom = Math.max(b.bottom, base);
+      });
+    }
+    if (!isFinite(b.left)) return null;
+    b.left -= mRect.left; b.right -= mRect.left; b.top -= mRect.top; b.bottom -= mRect.top;
+    return b;
+  }
   function buildThread() {
     if (!svg || !main) return;
     placeRoad(); placePlug();
@@ -185,7 +207,7 @@
     svg.setAttribute('width', W); svg.setAttribute('height', H);
     svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
 
-    var pts = [], projIdx = 0, figs = [];
+    var pts = [], projIdx = 0, figs = [], wraps = [];
     var bandEls = $$('.band').filter(function (b) { return !b.hidden; });
     bandEls.forEach(function (band, bandIdx) {
       var r = band.getBoundingClientRect();
@@ -204,6 +226,22 @@
           for (var ks = 0; ks <= nS; ks++) {
             var q = fpath.getPointAtLength(FL * ks / nS);
             pts.push({ x: ctm.a * q.x + ctm.c * q.y + ctm.e - mRect.left, y: ctm.b * q.x + ctm.d * q.y + ctm.f - mRect.top, flag: '', band: bandIdx, fig: fi });
+          }
+          return;
+        }
+        if (tok.indexOf('w:') === 0) {
+          // w:elementId:turns — the thread winds round the element's letters like a real thread
+          // round an object: every other pass goes behind the letters, the rest cross in front
+          var wb = tok.split(':'), wel = document.getElementById(wb[1]), turns = parseFloat(wb[2]) || 3;
+          var box = letterBlock(wel, mRect);
+          if (!box) return;
+          var R = (box.bottom - box.top) / 2 + box.fs * 0.1, cy = (box.top + box.bottom) / 2;
+          var pad = box.fs * 0.25, x0 = box.left - pad, span = box.right - box.left + pad * 2;
+          var lean = span / turns * 0.2, nW = Math.round(turns * 40), wi = wraps.length;
+          wraps.push({ el: wb[1] }); wel.setAttribute('data-wound', '');
+          for (var kw = 0; kw <= nW; kw++) {
+            var tw = Math.PI * 2 * turns * kw / nW, z = -Math.sin(tw);   // starts at the top, going behind
+            pts.push({ x: x0 + span * kw / nW + lean * z, y: cy - R * Math.cos(tw), flag: '', band: bandIdx, wrap: wi, z: z });
           }
           return;
         }
@@ -250,7 +288,7 @@
     for (var pi = 0; pi < pts.length; pi++) {
       var a = pts[pi], b = pts[pi + 1];
       dense.push(a);
-      if (!b || (b.flag && b.flag.indexOf('m') !== -1) || (a.line && b.line) || a.fig != null || b.fig != null) continue;
+      if (!b || (b.flag && b.flag.indexOf('m') !== -1) || (a.line && b.line) || a.fig != null || b.fig != null || a.wrap != null || b.wrap != null) continue;
       var dy = b.y - a.y, steps = Math.floor(Math.abs(dy) / (vhNow * 0.38));
       for (var k = 1; k < steps; k++) {
         var tt = k / steps, env = Math.sin(Math.PI * tt);
@@ -352,7 +390,45 @@
     figs.forEach(function (f) { if (f.start != null) figById[f.id] = f; });
     // the hero's stretch is drawn on its own when the page opens
     var heroEnd = bandEnd[0] || 0, front = [];
-    var oldFront = $('.thread-front'); if (oldFront) oldFront.remove();
+    $$('.thread-front').forEach(function (n) { n.remove(); });
+    // a wound stretch: the thread itself sits behind the letters (so they hide the back passes),
+    // and a copy in a layer above them shows only the front passes, with a soft shadow on the letters
+    wraps.forEach(function (wr, wi) {
+      var wel = document.getElementById(wr.el), host = wel && wel.parentElement;
+      var wp = pts.filter(function (q) { return q.wrap === wi; });
+      if (!host || wp.length < 2) return;
+      var hr = host.getBoundingClientRect();
+      if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+      var fsvg = mk('svg', { 'class': 'thread-front', width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, 'aria-hidden': 'true' });
+      fsvg.style.left = (mRect.left - hr.left) + 'px'; fsvg.style.top = (mRect.top - hr.top) + 'px';
+      var defs = mk('defs', {}), mid = 'threadFront' + wi, fid = 'threadShade' + wi;
+      var fmask = mk('mask', { id: mid, maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: W, height: H });
+      fmask.appendChild(mk('rect', { x: 0, y: 0, width: W, height: H, fill: 'black' }));
+      // one white stroke along each front pass (fading in where it comes round the edge)
+      var run = [];
+      var flush = function () {
+        if (run.length > 1) fmask.appendChild(mk('path', { d: 'M' + run.map(function (q) { return q.x.toFixed(1) + ' ' + q.y.toFixed(1); }).join(' L'), fill: 'none', stroke: 'white', 'stroke-width': 9, 'stroke-linecap': 'round' }));
+        run = [];
+      };
+      wp.forEach(function (q) { if (q.z > 0.02) run.push(q); else flush(); });
+      flush();
+      var blur = mk('filter', { id: fid, x: '-10%', y: '-10%', width: '120%', height: '120%' });
+      blur.appendChild(mk('feGaussianBlur', { stdDeviation: 2.2 }));
+      defs.appendChild(fmask); defs.appendChild(blur); fsvg.appendChild(defs);
+      var shade = mk('g', { 'class': 'thread-front__shade', mask: 'url(#' + mid + ')', filter: 'url(#' + fid + ')', transform: 'translate(3 5)' });
+      var fg = mk('g', { mask: 'url(#' + mid + ')' });
+      var wStart = wp[0].len || 0, wEnd = wp[wp.length - 1].len || 0;
+      pieces.forEach(function (pc) {
+        if (pc.end < wStart || pc.start > wEnd) return;
+        [shade, fg].forEach(function (g) {
+          var c = mk('path', { d: pc.el.getAttribute('d'), pathLength: pc.len.toFixed(2) });
+          c.style.strokeDasharray = pc.len + ' ' + pc.len; c.style.strokeDashoffset = pc.el.style.strokeDashoffset;
+          g.appendChild(c); front.push({ el: c, start: pc.start, len: pc.len });
+        });
+      });
+      fsvg.appendChild(shade); fsvg.appendChild(fg);
+      host.appendChild(fsvg);
+    });
     // the thread never runs across text: everything it draws sits in one group, masked wherever
     // there are words on the page (see maskText), so it seems to pass behind them
     var tdefs = mk('defs', {}), tmask = mk('mask', { id: 'threadText', maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: W, height: H });
@@ -377,6 +453,7 @@
   var ascents = {};
   function ascentOf(cs) {
     // how far the top of a font's text box sits above its baseline, as a share of the font size
+    ascents = ascents || {};
     var key = cs.fontFamily + '|' + cs.fontWeight;
     if (ascents[key] != null) return ascents[key];
     var box = document.createElement('span'), probe = document.createElement('span');
@@ -409,7 +486,7 @@
       acceptNode: function (n) {
         if (!n.data.trim()) return NodeFilter.FILTER_REJECT;
         var el = n.parentElement;
-        if (!el || el.closest('.thread, .thread-front')) return NodeFilter.FILTER_REJECT;
+        if (!el || el.closest('.thread, .thread-front, [data-wound]')) return NodeFilter.FILTER_REJECT;
         return NodeFilter.FILTER_ACCEPT;
       }
     });
