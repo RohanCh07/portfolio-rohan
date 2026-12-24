@@ -66,7 +66,8 @@ export class Motion {
         y += (Math.sin(s * 0.0135) + 0.35 * Math.sin(s * 0.029 + 4)) * 20 * l + Math.sin(now * 0.5 + s * 0.0085 + 1.3) * sway;
         z += Math.sin(s * 0.012 + 2.1) * 70 * l + Math.sin(now * 0.44 + s * 0.0075) * sway * 3.4;
       }
-      d[o] = g.x[i] + x; d[o + 1] = g.y[i] + y; d[o + 2] = g.z[i] + (g.under[i] && g.z[i] > 1.5 ? Math.max(1.5 - g.z[i], z) : z);
+      if (z < 0 && g.z[i] > 1.5) z = mix(Math.max(1.5 - g.z[i], z), z, g.deep[i]);              // it doesn't swing through the paper
+      d[o] = g.x[i] + x; d[o + 1] = g.y[i] + y; d[o + 2] = g.z[i] + z;
     }
   }
 }

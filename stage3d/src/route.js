@@ -12,6 +12,7 @@ export function route(T, stage, max, elsewhere, belt) {
     under: new Uint8Array(n),                          // 1 where it can go under the page
     paper: new Uint8Array(n),                          // 1 where its shadow falls on something pale
     free: new Float32Array(n),                         // how freely it moves, 0 to 1
+    deep: new Float32Array(n),                         // how far it may swing back behind the page, 0 to 1
     handed: []                                         // stretches with no needle in front
   };
   const heroEnd = Math.min(n, Math.ceil(T.heroEnd / step)), top = stage.top;
@@ -27,7 +28,7 @@ export function route(T, stage, max, elsewhere, belt) {
     const k = clamp((s - T.lens[j]) / Math.max(1e-6, T.lens[j + 1] - T.lens[j]), 0, 1);
     g.px[i] = mix(T.xs[j], T.xs[j + 1], k); g.py[i] = mix(T.ys[j], T.ys[j + 1], k); g.z[i] = mix(T.zs[j], T.zs[j + 1], k);
     const band = bands[b], in3d = i < heroEnd;
-    g.under[i] = in3d ? 0 : 1;
+    g.under[i] = in3d ? 0 : 1; g.deep[i] = smooth(0, 240, T.heroEnd - s);
     g.paper[i] = band.pale ? 1 : 0;
     g.free[i] = in3d ? 1 : band.sway === undefined ? 0.55 : band.sway;
   }

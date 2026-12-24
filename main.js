@@ -769,6 +769,7 @@
       }
       T.pull.setAttribute('d', 'M' + out.join(' L'));
       if (stage3d) stage3d.pull(ox, oy, kk);
+      plug.style.transition = 'none';                               // it is tied to the cable, so it never lags behind it
       plug.style.transform = 'translate(' + ox.toFixed(1) + 'px,' + oy.toFixed(1) + 'px)';
     }
     function beginPull() {
@@ -782,7 +783,7 @@
       pulling = false;
       T.pull.setAttribute('opacity', 0);
       if (stage3d) stage3d.pull(0, 0, 0);
-      plug.style.transform = '';
+      plug.style.transform = plug.style.transition = '';
       paintThread(threadNow);
     }
     function tween(from, to, ms, done) {

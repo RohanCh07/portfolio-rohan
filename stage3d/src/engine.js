@@ -51,7 +51,7 @@ const PARTS = {
 [-1, 1].forEach((s) => [0, 1, 2, 3].forEach((i) => {
   PARTS['cyl' + s + i] = { away: [s * Math.sin(LEAN) * 230, -Math.cos(LEAN) * 230, 0], from: 0.1 + i * 0.05 + (s > 0 ? 0.03 : 0), to: 0.5 + i * 0.05 };
 }));
-PULLEYS.forEach((p, i) => { PARTS['pulley' + i] = { away: [p.x * 0.3, 20, 230 + i * 30], from: 0.44 + i * 0.05, to: 0.8 + i * 0.05 }; });
+PULLEYS.forEach((p, i) => { PARTS['pulley' + i] = { away: [p.x * 0.3, 20, 230 + i * 30], from: 0.2 + i * 0.04, to: 0.58 + i * 0.04 }; });        // in place before the thread gets there
 
 // Where each label's dashed lead meets its part.
 const LEADS = [['fan', 32, -382, 30], ['hoses', -334, 60, 50], ['cyl10', 214, -176, 60], ['gauge', 306, 84, 62], ['pulley3', 104, 348, FRONT]];
