@@ -1,0 +1,13 @@
+{
+  "name": "portfolio-stage3d",
+  "private": true,
+  "description": "Source of assets/stage3d.js, the 3D layer of the home page. Run `npm install && npm run build` here after a change.",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/index.js --bundle --minify --format=esm --target=es2020 --outfile=../assets/stage3d.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "three": "0.188.0"
+  }
+}

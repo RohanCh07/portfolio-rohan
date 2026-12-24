@@ -87,6 +87,20 @@
     '0.7,0 0.84,0.22 0.76,0.48,n 0.48,0.42 0.2,0.5 0.16,0.8 0.3,1'
   ];
   var T = null; // current thread state
+  // The 3D layer (assets/stage3d.js) draws the thread as a real cord when the browser can. It calls
+  // attach() once it is ready; until then, and wherever it can't run, the SVG thread below is used.
+  var stage3d = null, layerReady = null;
+  var waitForLayer = !reduceMotion && document.querySelector('script[src*="stage3d"]')
+    ? new Promise(function (done) {
+      layerReady = done; setTimeout(done, 1400);
+      document.querySelector('script[src*="stage3d"]').addEventListener('error', done);
+    }) : Promise.resolve();
+  window.portfolioThread = {
+    attach: function (layer) { stage3d = layer; if (booted) { buildThread(); drawSkillmap(); } if (layerReady) layerReady(); },
+    detach: function () { stage3d = null; if (booted) { buildThread(); drawSkillmap(); } },
+    skip: function () { if (layerReady) layerReady(); },
+    ascentOf: function (el) { return ascentOf(getComputedStyle(el)); }
+  };
 
   function mk(name, attrs) {
     var n = document.createElementNS(NS, name);
@@ -198,6 +212,15 @@
     b.left -= mRect.left; b.right -= mRect.left; b.top -= mRect.top; b.bottom -= mRect.top;
     return b;
   }
+  // points along a figure's outline, in the drawing's own units. Reading them is slow and the
+  // drawings never change, so each one is read once however often the thread is planned.
+  var walks = {};
+  function walkFigure(id, path) {
+    if (walks[id]) return walks[id];
+    var L = path.getTotalLength(), n = Math.max(40, Math.round(L / 3)), out = [];
+    for (var i = 0; i <= n; i++) { var q = path.getPointAtLength(L * i / n); out.push({ x: q.x, y: q.y }); }
+    return (walks[id] = out);
+  }
   function buildThread() {
     if (!svg || !main) return;
     placeRoad(); placePlug();
@@ -213,18 +236,18 @@
       var r = band.getBoundingClientRect();
       var top = r.top - mRect.top, h = r.height;
       var narrow = window.innerWidth <= 1100;
-      var spec = (narrow && band.dataset.threadMobile) || band.dataset.thread || PROJECT_PATTERNS[projIdx++ % 2];
+      var spec = (stage3d && ((narrow && band.dataset.thread3dMobile) || band.dataset.thread3d)) || (narrow && band.dataset.threadMobile) || band.dataset.thread || PROJECT_PATTERNS[projIdx++ % 2];
       spec.trim().split(/\s+/).forEach(function (tok) {
         var pt;
         if (tok.indexOf('g:') === 0) {
           // g:figureId — the thread itself traces this figure's outline (one continuous stroke)
           var fsvg = document.getElementById(tok.slice(2));
           if (!fsvg || !fsvg.getClientRects().length) return;
-          var fpath = fsvg.querySelector('path'), FL = fpath.getTotalLength(), ctm = fpath.getScreenCTM();
-          var nS = Math.max(40, Math.round(FL / 3)), fi = figs.length;
+          var fpath = fsvg.querySelector('path'), walk = walkFigure(fsvg.id, fpath), ctm = fpath.getScreenCTM();
+          var nS = walk.length - 1, fi = figs.length;
           figs.push({ id: fsvg.id });
           for (var ks = 0; ks <= nS; ks++) {
-            var q = fpath.getPointAtLength(FL * ks / nS);
+            var q = walk[ks];
             pts.push({ x: ctm.a * q.x + ctm.c * q.y + ctm.e - mRect.left, y: ctm.b * q.x + ctm.d * q.y + ctm.f - mRect.top, flag: '', band: bandIdx, fig: fi });
           }
           return;
@@ -265,7 +288,14 @@
           over(nStr, nStr % 2 === 0, false);
           return;
         }
-        if (tok.indexOf('a:') === 0) {
+        if (tok.indexOf('e:') === 0) {
+          // e:elementId:x,y — a point relative to the start of an element's text: ems to the right of
+          // its first letter and ems above the baseline, so it holds its place in the word at any size
+          var eb = tok.split(':'), eBox = letterBlock(document.getElementById(eb[1]), mRect);
+          if (!eBox) return;
+          var eq = eb[2].split(',');
+          pt = { x: eBox.left + parseFloat(eq[0]) * eBox.fs, y: eBox.bottom - parseFloat(eq[1]) * eBox.fs, flag: '' };
+        } else if (tok.indexOf('a:') === 0) {
           // a:elementId:fx,fy[,flag] — a point relative to an element's box
           var bits = tok.split(':'), target = document.getElementById(bits[1]);
           if (!target || !target.getClientRects().length) return;
@@ -502,6 +532,7 @@
       var v = pos === 'fixed' || pos === 'sticky' || movesWithScroll(el.parentElement);
       pinned.set(el, v); return v;
     }
+    var boxes = T.textBoxes = [];
     var walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT, {
       acceptNode: function (n) {
         if (!n.data.trim()) return NodeFilter.FILTER_REJECT;
@@ -531,8 +562,10 @@
           bottom = Math.min(r.bottom, base + (caps ? 0.05 : 0.24) * fs);
         }
         m.appendChild(mk('rect', { x: (r.left - mRect.left - PAD).toFixed(1), y: (top - mRect.top - PAD).toFixed(1), width: (r.width + PAD * 2).toFixed(1), height: (bottom - top + PAD * 2).toFixed(1), fill: 'black' }));
+        boxes.push([r.left - mRect.left, top - mRect.top, r.right - mRect.left, bottom - mRect.top]);
       }
     }
+    if (stage3d) stage3d.plan(T);
   }
   // words that slide or drop into place (reveals, the board's papers) are masked again once they settle
   var maskTo = null;
@@ -613,6 +646,7 @@
     if (!T || reduceMotion) { heroDrawn = true; introInput(false); unlockScroll(); return; }
     intro = { start: performance.now(), dur: 3000 };
     (function frame(now) {
+      if (!intro) return;                                          // the safety timer has already ended it
       if (!T) { endIntro(); return; }
       var end = T.heroEnd || lengthAtScreenLine();
       var k = Math.min(1, (now - intro.start) / intro.dur);
@@ -623,6 +657,7 @@
     })(intro.start);
   }
   function paintThread(drawn) {
+    if (stage3d) { stage3d.drawn(drawn); figureUi(drawn); return; }
     setDrawn(drawn);
     T.nodes.forEach(function (n) { n.el.setAttribute('opacity', drawn >= n.at ? 1 : 0); });
     var inGap = (T.gaps || []).some(function (g) { return drawn > g.start + 1 && drawn < g.end - 1; });
@@ -675,6 +710,7 @@
     return L;
   });
   function setHalves(frac) {
+    if (stage3d) stage3d.half(frac);
     halves.forEach(function (p, i) { p.style.strokeDashoffset = (halfLen[i] * (1 - frac)).toFixed(2); });
   }
   var CY = 350, CR = 330, CH = 700;
@@ -720,6 +756,7 @@
         out.push((bx + (lx - bx) * kk).toFixed(1) + ' ' + (by + (ly - by) * kk).toFixed(1));
       }
       T.pull.setAttribute('d', 'M' + out.join(' L'));
+      if (stage3d) stage3d.pull(ox, oy, kk);
       plug.style.transform = 'translate(' + ox.toFixed(1) + 'px,' + oy.toFixed(1) + 'px)';
     }
     function beginPull() {
@@ -732,6 +769,7 @@
     function endPull() {
       pulling = false;
       T.pull.setAttribute('opacity', 0);
+      if (stage3d) stage3d.pull(0, 0, 0);
       plug.style.transform = '';
       paintThread(threadNow);
     }
@@ -1235,13 +1273,13 @@
         $$('.hero .reveal').forEach(function (el, i) { setTimeout(function () { el.classList.add('is-in'); }, 700 + i * 120); }); setTimeout(buildThread, 1500); setTimeout(function () { introThread(); drawSkillmap(); drawFigures(); }, 1100); });
     });
   }
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(boot); else boot();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { return waitForLayer; }).then(boot); else boot();
   // the display font can finish loading after "ready" resolves; re-measure when it lands
   if (document.fonts && document.fonts.load) {
     var refit = function () { fitNames(); buildThread(); };
     Promise.all([document.fonts.load('900 100px "Archivo"'), document.fonts.load('800 100px "Archivo"')]).then(refit, function () {});
     if (document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', refit);
   }
-  setTimeout(boot, 1500);
+  setTimeout(boot, 2600);
   window.addEventListener('load', function () { fitNames(); buildThread(); });
 })();

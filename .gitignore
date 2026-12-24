@@ -5,3 +5,6 @@ sections.css
 .DS_Store
 Thumbs.db
 .vercel
+
+# Build tools for the 3D layer (npm install brings them back)
+stage3d/node_modules/
