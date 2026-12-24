@@ -1,50 +1,77 @@
-import { Group, LatheGeometry, Mesh, MeshStandardMaterial, Plane, TorusGeometry, Vector2, Vector3 } from 'three';
+import { Program } from './gl.js';
+import { LINE_FRAG, LINE_VERT, SHADOW } from './lines.js';
 
-/* The needle that leads the cord down the page. The cord's end is tied through its eye. */
-const UP = new Vector3(0, 1, 0);
+/* The needle that leads the thread down the page: a slim steel one with the thread through its eye. */
+const VERT = LINE_VERT + /* glsl */`
+  uniform vec3 uEyeEnd, uTip;
+  uniform float uWide;
+  out float vAt;
+  void main() {
+    vec2 c = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1) * 2.0 - 1.0);
+    vec3 run = uTip - uEyeEnd, p = mix(uEyeEnd, uTip, c.x);
+    strip(p - run * 0.1, p, p + run * 0.1, c.y, uWide);
+    vAt = c.x;
+  }
+`;
+
+const FRAG = LINE_FRAG + /* glsl */`
+  uniform float uLong, uClip, uShade, uPale;
+  uniform sampler2D uName;
+  uniform vec4 uNameBox;
+  in float vAt;
+  float letter(vec2 at) {
+    vec2 q = (at - uNameBox.xy) / uNameBox.zw;
+    return q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0 ? 0.0 : textureLod(uName, q, 0.0).r;
+  }
+  void main() {
+    // half its width along the way: rounded end, a flattened eye, a straight shaft, a long point
+    float eye = smoothstep(0.0, 0.035, vAt) * (1.0 - smoothstep(0.13, 0.21, vAt));
+    float w = vLine.y * mix(0.62, 1.0, eye) * sqrt(clamp(vAt / 0.022, 0.0, 1.0)) * pow(clamp((1.0 - vAt) / 0.3, 0.0, 1.0), 0.62);
+    float a = cover(w), hole = length(vec2((vAt - 0.082) / 0.052, vLine.x / (vLine.y * 0.44)));
+    a *= smoothstep(1.0 - 0.9 / (uView.w * vLine.y * 0.44), 1.0 + 0.5 / (uView.w * vLine.y * 0.44), hole);
+    if (uClip > 0.5) a *= smoothstep(-1.0, 0.5, vHigh);
+    else if (vHigh < 0.0 && uPass != ${SHADOW}) a *= 1.0 - letter(vPage);
+    if (uPass == ${SHADOW}) { a *= uShade * max(uPale, letter(vPage)) * smoothstep(0.0, 3.0, vHigh) * (1.0 - smoothstep(70.0, 130.0, vHigh)); colour = ink(vec3(0.085, 0.04, 0.02), a); return; }
+    // polished steel: a bright band along it, dark edges, and the light running down it as it turns
+    float u = clamp(vLine.x / max(w, 0.2), -1.0, 1.0), run = dot(vRun, normalize(light() + vec3(0.0, 0.0, 1.0)));
+    float m = 0.34 + 0.62 * exp(-pow((u + 0.28) / 0.34, 2.0)) + 0.22 * exp(-pow((u - 0.62) / 0.2, 2.0));
+    m *= mix(1.0, 0.5, smoothstep(0.72, 1.0, abs(u)));
+    m += 0.75 * exp(-pow((vAt - 0.5 - run * 0.9) / 0.13, 2.0)) * (1.0 - u * u);
+    colour = ink(min(vec3(0.90, 0.92, 0.95) * m, vec3(1.0)), a);
+  }
+`;
 
 export class Needle {
-  constructor(r) {
-    this.len = r * 15; this.r = r;
-    const w = r * 0.62, L = this.len, eye = r * 3.4;
-    const body = new LatheGeometry([[0.02, L], [w * 0.28, L - r * 2.4], [w * 0.72, L - r * 6], [w, L * 0.42], [w, eye * 1.12], [w * 0.7, eye * 0.98], [0.01, eye * 0.94]].map((p) => new Vector2(p[0], p[1])), 18);
-    const ring = new TorusGeometry(r * 0.95, w * 0.56, 10, 30);
-    ring.scale(1, 1.75, 1.1); ring.translate(0, r * 1.55, 0);
-    // under the page the needle is hidden, the same as the cord
-    this.page = new Plane(new Vector3(0, 0, 1), 1e5);
-    this.mat = new MeshStandardMaterial({ color: '#D9DBDF', metalness: 1, roughness: 0.2, clippingPlanes: [this.page] });
-    this.group = new Group();
-    this.group.add(new Mesh(body, this.mat), new Mesh(ring, this.mat));
-    this.group.children.forEach((m) => { m.castShadow = true; m.receiveShadow = true; });
-    this.dir = new Vector3(0, -1, 0); this.at = new Vector3();
+  constructor(gl) {
+    this.gl = gl;
+    this.program = new Program(gl, VERT, FRAG);
+    this.vao = gl.createVertexArray();
+    this.a = [0, 0, 0]; this.b = [0, 0, 0];
   }
 
-  follow(cord, geo, drawn, T) {
-    const step = geo.step;
-    const inGap = (T.gaps || []).some((g) => drawn > g.start - 2 && drawn < g.end + 2);
-    // it is out of sight while the cord is busy in a figure (the knot, the engine's belt)
-    const busy = T.figs.some((f) => (f.id === 'figSpiral' || f.id === 'engine') && drawn > f.start - 4 && drawn < f.end + 2);
-    const hide = busy || drawn < 6 || drawn > T.total - this.len * 0.6 || inGap;
-    this.group.visible = !hide;
-    if (hide) return;
-    const p = (s, out) => { const u = Math.min(geo.n - 1.001, Math.max(0, s / step)), i = u | 0, k = u - i, a = cord.at(i), b = cord.at(i + 1), d = cord.data; return out.set(d[a] + (d[b] - d[a]) * k, d[a + 1] + (d[b + 1] - d[a + 1]) * k, d[a + 2] + (d[b + 2] - d[a + 2]) * k); };
-    p(drawn, this.at);
-    const ahead = p(Math.min(T.total, drawn + this.len), new Vector3()).sub(this.at);
-    if (ahead.lengthSq() > 1) {
-      // The needle is straight and the route isn't: tip it up where a letter is behind it and down
-      // where one is in front, so it slides past the letters rather than through them.
-      let lo = -Infinity, hi = Infinity; const flat = Math.hypot(ahead.x, ahead.y) || 1, q = new Vector3();
-      for (let k = 1; k <= 10; k++) {
-        const s = drawn + this.len * k / 10, i = Math.min(geo.n - 1, Math.round(s / step)); if (!geo.pin[i] || geo.paper[i]) continue;
-        p(s, q).sub(this.at); const run = Math.max(4, Math.hypot(q.x, q.y));
-        if (geo.z[i] > 0) lo = Math.max(lo, (geo.front - this.at.z) / run); else hi = Math.min(hi, (geo.back - this.at.z) / run);
-      }
-      let slope = ahead.z / flat; if (lo > hi) hi = lo; slope = Math.min(hi, Math.max(lo, slope));
-      const l = Math.hypot(1, slope); this.dir.set(ahead.x / flat / l, ahead.y / flat / l, slope / l);
-    }
-    this.group.position.copy(this.at).addScaledVector(this.dir, -this.r * 0.4);
-    this.group.quaternion.setFromUnitVectors(UP, this.dir);
-    const i = Math.min(geo.n - 1, Math.round(drawn / step));
-    this.page.constant = geo.paper[i] ? 0 : 1e5;
+  // Put it at the end of what has been drawn. Returns false where it has nothing to lead.
+  follow(thread, g, T, drawn, size) {
+    const end = drawn + size.long;
+    const busy = g.handed.some((f) => drawn > f.start - 3 && drawn < f.end + 3);
+    this.on = drawn > 6 && drawn < T.total - size.long * 0.4 && !busy;
+    if (!this.on) return false;
+    thread.point(drawn, g.step, this.a); thread.point(Math.min(T.total, end), g.step, this.b);
+    // always its full length, along the way the thread is about to go
+    const d = this.b.map((v, k) => v - this.a[k]), l = Math.hypot(...d) || 1, back = size.long * 0.082;
+    for (let k = 0; k < 3; k++) { const u = d[k] / l; this.b[k] = this.a[k] + u * (size.long - back); this.a[k] -= u * back; }
+    const i = Math.min(g.n - 1, Math.round((drawn + size.long * 0.4) / g.step));
+    this.clip = g.under[i]; this.pale = g.paper[i]; this.long = size.long; this.wide = size.wide;
+    return true;
+  }
+
+  draw(pass, shared) {
+    if (!this.on) return;
+    const { gl } = this;
+    this.program.use(shared).set({ uPass: pass, uEyeEnd: this.a, uTip: this.b, uWide: this.wide, uLong: this.long, uClip: this.clip, uPale: this.pale });
+    gl.bindVertexArray(this.vao);
+    if (pass === SHADOW) gl.disable(gl.DEPTH_TEST);
+    gl.depthMask(false);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.depthMask(true); gl.enable(gl.DEPTH_TEST);
   }
 }

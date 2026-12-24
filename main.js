@@ -87,7 +87,7 @@
     '0.7,0 0.84,0.22 0.76,0.48,n 0.48,0.42 0.2,0.5 0.16,0.8 0.3,1'
   ];
   var T = null; // current thread state
-  // The 3D layer (assets/stage3d.js) draws the thread as a real cord when the browser can. It calls
+  // The 3D layer (assets/stage3d.js) gives the thread real depth when the browser can. It calls
   // attach() once it is ready; until then, and wherever it can't run, the SVG thread below is used.
   var stage3d = null, layerReady = null;
   var waitForLayer = !reduceMotion && document.querySelector('script[src*="stage3d"]')
@@ -112,7 +112,8 @@
   // run, so the thread can hand over to a drawing and pick up after it.
   // Returns the path data plus samples computed with plain maths — measuring a long SVG path
   // with getPointAtLength() thousands of times freezes the page, so we never do that.
-  function curve(pts) {
+  // With `gentle`, a short step between two long ones can't swing out and kink.
+  function curve(pts, gentle) {
     var runs = [[]];
     pts.forEach(function (p) {
       if (p.flag.indexOf('m') !== -1 && runs[runs.length - 1].length) runs.push([]);
@@ -120,7 +121,7 @@
     });
     // Each run becomes its own <path>: browsers restart the dash pattern at every "M" inside a
     // single path, which made the stretch after a break draw far ahead of the tip.
-    var d = [], lens = [], xs = [], ys = [], total = 0, pieces = [], gaps = [], runStart = 0;
+    var d = [], lens = [], xs = [], ys = [], zs = [], total = 0, pieces = [], gaps = [], runStart = 0;
     runs.filter(function (r) { return r.length > 1; }).forEach(function (run) {
       if (d.length) {
         pieces.push({ d: d.join(' '), start: runStart, end: total });
@@ -128,13 +129,13 @@
         // its own stretch of scroll, as long as the half-circle it draws, so the thread never waits
         var gx = xs[xs.length - 1], gy = ys[ys.length - 1], q = run[0];
         var gl = Math.hypot(q.x - gx, q.y - gy) * Math.PI / 2, g0 = total;
-        for (var gk = 1; gk <= 24; gk++) { lens.push(g0 + gl * gk / 24); xs.push(gx + (q.x - gx) * gk / 24); ys.push(gy + (q.y - gy) * gk / 24); }
+        for (var gk = 1; gk <= 24; gk++) { lens.push(g0 + gl * gk / 24); xs.push(gx + (q.x - gx) * gk / 24); ys.push(gy + (q.y - gy) * gk / 24); zs.push(0); }
         total += gl; gaps.push({ start: g0, end: total });
       }
       runStart = total;
       d = [];
       d.push('M' + run[0].x.toFixed(1) + ' ' + run[0].y.toFixed(1));
-      if (!lens.length) { lens.push(total); xs.push(run[0].x); ys.push(run[0].y); }
+      if (!lens.length) { lens.push(total); xs.push(run[0].x); ys.push(run[0].y); zs.push(run[0].z || 0); }
       run[0].len = total;
       for (var i = 0; i < run.length - 1; i++) {
         var p0 = run[i - 1] || run[i], p1 = run[i], p2 = run[i + 1], p3 = run[i + 2] || p2;
@@ -150,7 +151,14 @@
           if (p1.line && p0 !== p1) { c1x = p1.x + (p1.x - p0.x) * 0.33 * Math.min(1, Math.hypot(p2.x - p1.x, p2.y - p1.y) / (Math.hypot(p1.x - p0.x, p1.y - p0.y) || 1)); c1y = p1.y + (p1.y - p0.y) * 0.33 * Math.min(1, Math.hypot(p2.x - p1.x, p2.y - p1.y) / (Math.hypot(p1.x - p0.x, p1.y - p0.y) || 1)); }
           if (p2.line && p3 !== p2) { c2x = p2.x - (p3.x - p2.x) * 0.33 * Math.min(1, Math.hypot(p2.x - p1.x, p2.y - p1.y) / (Math.hypot(p3.x - p2.x, p3.y - p2.y) || 1)); c2y = p2.y - (p3.y - p2.y) * 0.33 * Math.min(1, Math.hypot(p2.x - p1.x, p2.y - p1.y) / (Math.hypot(p3.x - p2.x, p3.y - p2.y) || 1)); }
         }
+        var g1 = 1, g2 = 1;
+        if (gentle && !p2.ctrl && !(p1.line && p2.line)) {
+          var most = Math.hypot(p2.x - p1.x, p2.y - p1.y) * 0.42;
+          g1 = Math.min(1, most / (Math.hypot(c1x - p1.x, c1y - p1.y) || 1)); g2 = Math.min(1, most / (Math.hypot(c2x - p2.x, c2y - p2.y) || 1));
+          c1x = p1.x + (c1x - p1.x) * g1; c1y = p1.y + (c1y - p1.y) * g1; c2x = p2.x + (c2x - p2.x) * g2; c2y = p2.y + (c2y - p2.y) * g2;
+        }
         d.push('C' + c1x.toFixed(1) + ' ' + c1y.toFixed(1) + ' ' + c2x.toFixed(1) + ' ' + c2y.toFixed(1) + ' ' + p2.x.toFixed(1) + ' ' + p2.y.toFixed(1));
+        var za = p1.z || 0, zb = p2.z || 0, zi = (zb - (p0.z || 0)) / 6 * g1, zo = ((p3.z || 0) - za) / 6 * g2;
         var px = p1.x, py = p1.y, N = 20;
         for (var k = 1; k <= N; k++) {
           var t = k / N, u = 1 - t;
@@ -158,13 +166,14 @@
           var y = u * u * u * p1.y + 3 * u * u * t * c1y + 3 * u * t * t * c2y + t * t * t * p2.y;
           total += Math.sqrt((x - px) * (x - px) + (y - py) * (y - py));
           lens.push(total); xs.push(x); ys.push(y);
+          zs.push(u * u * u * za + 3 * u * u * t * (za + zi) + 3 * u * t * t * (zb - zo) + t * t * t * zb);
           px = x; py = y;
         }
         p2.len = total;
       }
     });
     if (d.length) pieces.push({ d: d.join(' '), start: runStart, end: total });
-    return { pieces: pieces, lens: lens, xs: xs, ys: ys, total: total, gaps: gaps };
+    return { pieces: pieces, lens: lens, xs: xs, ys: ys, zs: zs, total: total, gaps: gaps };
   }
 
   // the experience road is drawn behind the thread, so it lives in the section and is laid over the map box
@@ -236,9 +245,11 @@
       var r = band.getBoundingClientRect();
       var top = r.top - mRect.top, h = r.height;
       var narrow = window.innerWidth <= 1100;
-      var spec = (stage3d && ((narrow && band.dataset.thread3dMobile) || band.dataset.thread3d)) || (narrow && band.dataset.threadMobile) || band.dataset.thread || PROJECT_PATTERNS[projIdx++ % 2];
+      var d = band.dataset;
+      var spec = (stage3d && narrow && d.thread3dMobile) || (narrow && d.threadMobile) || (stage3d && d.thread3d) || d.thread || PROJECT_PATTERNS[projIdx++ % 2];
       spec.trim().split(/\s+/).forEach(function (tok) {
-        var pt;
+        var pt, deep = tok.split('@'), z = (parseFloat(deep[1]) || 0) * W / 1440;   // …@120 = that far out of the page (minus = behind it), at 1440 px wide
+        tok = deep[0];
         if (tok.indexOf('g:') === 0) {
           // g:figureId — the thread itself traces this figure's outline (one continuous stroke)
           var fsvg = document.getElementById(tok.slice(2));
@@ -302,12 +313,13 @@
           var er = root.classList.contains('study-page') ? layoutBox(target) : target.getBoundingClientRect(), q = bits[2].split(',');
           pt = { x: er.left - mRect.left + parseFloat(q[0]) * er.width, y: er.top - mRect.top + parseFloat(q[1]) * er.height, flag: q[2] || '' };
         } else {
-          var p = tok.split(',');
-          pt = { x: parseFloat(p[0]) * W, y: top + parseFloat(p[1]) * h, flag: p[2] || '' };
+          // x,y[,flag] — shares of the page's width and the section's height, or pixels (78px)
+          var p = tok.split(','), at = function (v, size) { return parseFloat(v) * (/px$/.test(v) ? 1 : size); };
+          pt = { x: at(p[0], W), y: top + at(p[1], h), flag: p[2] || '' };
         }
         var last = pts[pts.length - 1];
         if (last && Math.abs(last.y - pt.y) < 2 && Math.abs(last.x - pt.x) < 2) return; // band seams
-        pt.band = bandIdx;
+        pt.band = bandIdx; pt.z = z;
         pts.push(pt);
       });
     });
@@ -350,7 +362,7 @@
     }
     pts = dense;
 
-    var geo = curve(pts);
+    var geo = curve(pts, !!stage3d);
     var total = geo.total || 1, lens = geo.lens, xs = geo.xs, ys = geo.ys, step = 0;
     // one <path> per piece; pathLength makes each piece's dash units match our computed lengths
     var pieces = geo.pieces.map(function (pc) {
@@ -485,7 +497,7 @@
     var tg = mk('g', { mask: 'url(#threadText)' });
     while (svg.firstChild) tg.appendChild(svg.firstChild);
     tdefs.appendChild(tmask); svg.appendChild(tdefs); svg.appendChild(tg);
-    T = { textMask: tmask, heroEnd: heroEnd, front: front, gaps: geo.gaps, path: path, total: total, lens: lens, maxY: maxY, xs: xs, ys: ys, step: step, nodes: nodes, head: head, ring: ring,
+    T = { textMask: tmask, heroEnd: heroEnd, front: front, gaps: geo.gaps, path: path, total: total, lens: lens, maxY: maxY, xs: xs, ys: ys, zs: geo.zs, step: step, nodes: nodes, head: head, ring: ring,
           bands: bandEls, bandEnd: bandEnd, figs: figs.filter(function (f) { return f.start != null; }), figById: figById, pull: pullPath, pieces: pieces, mainTop: mRect.top + window.scrollY };
     if (threadNow > total) threadNow = total;
     if (reduceMotion) threadNow = total;                         // no drawing animation: show it all
@@ -685,7 +697,7 @@
     return Math.max(0, Math.min(1, (drawn - f.start) / Math.max(1, f.end - f.start)));
   }
   function figureUi(drawn) {
-    var sp = figProgress('figSpiral', drawn);
+    var sp = figProgress(T.figById.figSpin ? 'figSpin' : 'figSpiral', drawn);
     if (sp != null) { toggleOn('#spiralIn', sp > 0); toggleOn('#spiralOut', sp > 0.92); }
     var co = figProgress('coil', drawn);
     var plugEl = document.getElementById('plug');

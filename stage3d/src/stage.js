@@ -1,20 +1,8 @@
-import {
-  DirectionalLight, HemisphereLight, PCFShadowMap, PerspectiveCamera, Scene, ShaderChunk, SRGBColorSpace, Vector3, WebGLRenderer
-} from 'three';
-import './room.js';
 import { clamp } from './util.js';
 
-// Smoother, wider shadow edges than the stock five taps.
-ShaderChunk.shadowmap_pars_fragment = ShaderChunk.shadowmap_pars_fragment.replace(
-  /shadow = \(\s*texture\( shadowMap, vec3\( shadowCoord\.xy \+ vogelDiskSample\( 0, 5, phi \)[\s\S]*?\* 0\.2;/,
-  `shadow = 0.0;
-   for ( int i = 0; i < 16; i ++ ) shadow += texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, 16, phi ) * radius, shadowCoord.z ) );
-   shadow *= 0.0625;`);
-
-/* One canvas for the whole page. World units are CSS pixels of <main>: x to the right, y up (so page
-   y is negative) and z towards the reader. The plane z = 0 lines up exactly with the page, and the
-   view shifts like a window as you scroll or move the pointer, so things in front of the page and
-   behind it slide past each other while whatever touches it stays put. */
+/* One canvas for the whole page. It follows the screen as you scroll, and its picture lines up with
+   the page exactly at z = 0. The reader's eye moves with the scroll and the pointer, so what is in
+   front of the page and what is behind it slide past each other while whatever touches it stays put. */
 export class Stage {
   constructor(main, { touch, anyway }) {
     this.main = main;
@@ -22,26 +10,18 @@ export class Stage {
     const c = this.canvas = document.createElement('canvas');
     c.className = 'stage3d'; c.setAttribute('aria-hidden', 'true');
     // without a graphics card this would crawl, so the browser is asked to refuse and the page stays flat
-    const r = this.renderer = new WebGLRenderer({ canvas: c, alpha: true, antialias: true, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: !anyway });
-    r.outputColorSpace = SRGBColorSpace;
-    r.setClearColor(0x000000, 0);
-    r.shadowMap.enabled = true;
-    r.shadowMap.type = PCFShadowMap;
-    r.localClippingEnabled = true;                     // the needle goes under the page too
-    this.scene = new Scene();
-    this.cam = new PerspectiveCamera();
-    this.cam.matrixAutoUpdate = true;
-    this.look = { x: 0, y: 0, tx: 0, ty: 0 };
-
-    this.key = new DirectionalLight(0xffffff, 2.1);
-    this.key.castShadow = true;
-    const sh = this.key.shadow, size = touch ? 1024 : 2048;
-    sh.mapSize.set(size, size);
-    sh.radius = touch ? 2.2 : 4;
-    sh.bias = -0.0006; sh.normalBias = 1.2;
-    this.dir = new Vector3(-0.42, 0.72, 1).normalize();
-    this.scene.add(this.key, this.key.target);
-    this.scene.add(new HemisphereLight(0xffffff, 0x8a8178, 0.8));
+    const gl = this.gl = c.getContext('webgl2', {
+      alpha: true, antialias: false, depth: true, stencil: false, premultipliedAlpha: true,
+      powerPreference: 'high-performance', failIfMajorPerformanceCaveat: !anyway
+    });
+    if (!gl) throw new Error('no WebGL 2 here');
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+    gl.clearColor(0, 0, 0, 0);
+    this.look = { x: 0, y: 0, tx: 0, ty: 0 };          // where the pointer is, -1 to 1, and where it is heading
+    this.eye = [0, 0, 1000];
+    this.view = [1, 1, 0, 1];
+    this.sharp = 2;
   }
 
   layout() {
@@ -53,50 +33,38 @@ export class Stage {
     // phones resize the window as their toolbar hides; keep the taller size so the canvas holds still
     this.vh = this.touch && this.lastW === this.W ? Math.max(this.vh, window.innerHeight) : window.innerHeight;
     this.lastW = this.W;
-    this.D = Math.max(1150, this.vh * 1.45);
+    this.D = Math.max(1000, this.vh * 1.3);
     // A little spare height above and below. Touch scrolling runs ahead of scripts, so phones get more.
-    const over = Math.round(this.vh * (this.touch ? 0.3 : 0.08));
-    this.CH = Math.min(this.H, this.vh + over * 2); this.over = over;
-    const dpr = Math.min(window.devicePixelRatio || 1, this.sharp || (this.touch ? 2 : 1.75)), key = [this.W, this.CH, dpr].join();
-    if (key !== this.sized) { this.sized = key; this.renderer.setPixelRatio(dpr); this.renderer.setSize(this.W, this.CH, true); }
-    const sh = this.key.shadow.camera, hw = this.W / 2 + 60, hh = this.CH / 2 + 160;
-    sh.left = -hw; sh.right = hw; sh.top = hh; sh.bottom = -hh; sh.near = 200; sh.far = 2800;
-    sh.updateProjectionMatrix();
+    const over = this.over = Math.round(this.vh * (this.touch ? 0.3 : 0.08));
+    this.CH = Math.min(this.H, this.vh + over * 2);
+    const dpr = this.dpr = Math.min(window.devicePixelRatio || 1, this.sharp);
+    const w = Math.round(this.W * dpr), h = Math.round(this.CH * dpr), c = this.canvas;
+    if (c.width !== w || c.height !== h) {
+      c.width = w; c.height = h; c.style.width = this.W + 'px'; c.style.height = this.CH + 'px';
+    }
   }
 
-  view(scrollY) {
-    const { W, vh, D, cam } = this;
-    const y0 = clamp(scrollY - this.top - this.over, 0, this.H - this.CH);
-    this.y0 = y0;
+  // Aim at the part of the page that is on screen.
+  aim(scrollY) {
+    const { W, vh, look } = this;
+    const y0 = this.y0 = clamp(scrollY - this.top - this.over, 0, this.H - this.CH);
     this.canvas.style.transform = `translate3d(0,${y0}px,0)`;
-    const cx = W / 2 + this.look.x * W * 0.12, cy = -(scrollY - this.top + vh / 2) + this.look.y * vh * 0.14;
-    const near = 200, far = D + 1400, k = near / D;
-    cam.position.set(cx, cy, D);
-    cam.projectionMatrix.makePerspective((0 - cx) * k, (W - cx) * k, (-y0 - cy) * k, (-(y0 + this.CH) - cy) * k, near, far, this.renderer.coordinateSystem);
-    cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
-    // shadow frustum follows the view in whole shadow texels, so edges don't crawl
-    const mid = new Vector3(W / 2, -(y0 + this.CH / 2), 0);
-    const step = (this.CH + 320) / this.key.shadow.mapSize.y;
-    mid.y = Math.round(mid.y / step) * step;
-    this.key.target.position.copy(mid);
-    this.key.position.copy(mid).addScaledVector(this.dir, 1500);
+    this.eye[0] = W / 2 + look.x * W * 0.13;
+    this.eye[1] = scrollY - this.top + vh / 2 + look.y * vh * 0.15;
+    this.eye[2] = this.D;
+    this.view[0] = W; this.view[1] = this.CH; this.view[2] = y0; this.view[3] = this.dpr;
   }
 
-  // cheaper shadows, for slower machines
-  softer() {
-    const sh = this.key.shadow; sh.mapSize.set(1024, 1024); sh.radius = 2.2;
-    if (sh.map) { sh.map.dispose(); sh.map = null; }
+  clear() {
+    const { gl, canvas } = this;
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.depthMask(true); gl.colorMask(true, true, true, true);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   }
 
-  // Build the shaders of everything in the scene, in the background where the browser can.
-  warm() { return this.renderer.compileAsync(this.scene, this.cam).catch(() => {}); }
-
-  // a point in the scene, as a place on the page
-  project(v) {
-    v.applyMatrix4(this.cam.matrixWorldInverse).applyMatrix4(this.cam.projectionMatrix);
-    v.x = (v.x + 1) / 2 * this.W; v.y = this.y0 + (1 - v.y) / 2 * this.CH;
-    return v;
+  // Where a point in space is seen against the page.
+  seen(x, y, z) {
+    const [ex, ey, d] = this.eye, k = d / (d - z);
+    return [ex + (x - ex) * k, ey + (y - ey) * k, k];
   }
-
-  render() { this.renderer.render(this.scene, this.cam); }
 }

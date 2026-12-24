@@ -139,7 +139,7 @@ main { position: relative; }
 .hero__lede { max-width: 46ch; font-size: clamp(.78rem, 1.05vw, .95rem); line-height: 1.65; }
 .hero__hint { font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; text-decoration: none; white-space: nowrap; }
 .hero__hint span { display: inline-block; color: var(--signal); margin-left: .5rem; animation: nudge 1.8s var(--ease-ui) infinite; }
-@keyframes nudge { 50% { transform: translateY(4px); } }
+@keyframes nudge { 50% { translate: 0 4px; } }
 
 /* ---------- intro ---------- */
 .intro .band__inner { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; }
@@ -1857,26 +1857,24 @@ html { scrollbar-gutter: stable; }
 }
 
 /* =========================================================
-   the 3D layer: one canvas over the bands and under their content. It takes over the thread and
-   the name in the hero; the flat versions stay in the page for browsers that can't run it.
+   the 3D layer: one canvas over the bands and under their content. It takes over the thread; the
+   flat drawing stays in the page for browsers that can't run it.
    ========================================================= */
 .stage3d { position: absolute; left: 0; top: 0; z-index: 1; display: block; pointer-events: none; }
-.has-stage .thread, .has-stage .skillmap__lines { visibility: hidden; }
-.has-stage .hero--stickers .hero__title { color: transparent; text-shadow: none; }
-.has-stage .engine { visibility: hidden; }
+.has-stage .thread, .has-stage .skillmap__lines, .has-stage .engine { visibility: hidden; }
+/* in the hero the thread passes in front of the name as well as behind it, so the name goes under the canvas */
+.has-stage .hero--stickers .band__inner { z-index: auto; }
+.has-stage .hero--stickers .hero__title { z-index: 0; }
+/* the engine can be turned by hand; its labels come in once it is together */
 .has-stage .engine-wrap { touch-action: pan-y; -webkit-user-select: none; user-select: none; }
 @media (hover: hover) and (pointer: fine) { .has-stage .engine-wrap { cursor: grab; } .has-stage .engine-wrap.is-held { cursor: grabbing; } }
 .has-stage .ecall { opacity: 0; transition: opacity .5s var(--ease); pointer-events: none; }
-.has-stage .is-built .ecall, .has-stage .is-built .eleads { opacity: 1; }
-.eleads { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; opacity: 0; transition: opacity .5s var(--ease); }
-.eleads line { stroke: var(--fg); stroke-width: 1.4; stroke-dasharray: 4 5; opacity: .7; }
-.eleads circle { fill: var(--signal); }
+.has-stage .is-built .ecall { opacity: 1; }
 @media (min-width: 1101px) {
-  /* the solid engine and knot take more room than the drawings, so their labels stand further off */
-  .has-stage .ecall:nth-of-type(3) { left: 78% !important; top: 33% !important; }
-  .has-stage .ecall:nth-of-type(4) { left: 97% !important; top: 63% !important; }
-  .has-stage .ecall:nth-of-type(5) { left: 60% !important; top: 107% !important; }
-  .has-stage .tfig__label--in { translate: calc(50% - 7.4rem) .4rem; }
-  .has-stage .tfig__label--out { translate: calc(50% - 10.5rem) 2.6rem; }
+  /* seen in the round it takes more room than the drawing, so the labels stand a little further off */
+  .has-stage .ecall:nth-of-type(1) { left: 63% !important; top: -9% !important; }
+  .has-stage .ecall:nth-of-type(3) { left: 78% !important; top: 31% !important; }
+  .has-stage .ecall:nth-of-type(4) { left: 90% !important; top: 63% !important; }
+  .has-stage .ecall:nth-of-type(5) { left: 34% !important; top: 104% !important; }
 }
-@media (max-width: 1100px) { .has-stage .ecall:nth-of-type(3) { left: auto !important; right: -3%; top: 30% !important; } }
+@media (max-width: 1100px) { .has-stage .ecall:nth-of-type(2) { left: 0 !important; } .has-stage .ecall:nth-of-type(3) { left: auto !important; right: 0; } }

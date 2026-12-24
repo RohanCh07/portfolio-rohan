@@ -1,8 +1,9 @@
 # The 3D layer
 
-Source of `assets/stage3d.js`, which draws the home page's thread as a real cord, the name as solid
-letters, the knot and spool, the engine and the phone cable. The site itself still has no build step:
-only this file is built, and the result is committed.
+Source of `assets/stage3d.js`, which gives the home page's drawings real depth without changing how
+they look: the thread is still one fine line, but it runs in front of the letters and behind them,
+comes apart into fibres, strings the skills circle, drives the engine and winds into a spring. The site
+itself still has no build step: only this file is built, and the result is committed.
 
 ```
 cd stage3d
@@ -18,24 +19,28 @@ After a build, put the first eight characters of the file's sha1 in the `?v=` of
 `main.js` still plans the thread and decides how much of it is drawn. This layer calls
 `portfolioThread.attach()` and from then on `main.js` tells it the plan, the length drawn, how much of
 the skills circle is showing and where the plug has been pulled to. A band can carry a
-`data-thread3d` route (and `data-thread3d-mobile`) that is only used when this layer is on.
+`data-thread3d` route (and `data-thread3d-mobile`) that is only used when this layer is on; there an
+anchor can end in `@120` to stand 120 px in front of the page, or `@-60` to pass behind it.
 
-One transparent canvas follows the screen down the page. One unit is one CSS pixel and the plane
-z = 0 is the page itself, so anything at z = 0 lines up with the HTML around it.
+It is plain WebGL 2 with no library. One transparent canvas follows the screen down the page. One unit
+is one CSS pixel, x to the right and y down, and the plane z = 0 is the page itself, so anything at
+z = 0 lines up with the HTML around it. Everything is a line about two pixels wide: a strip that faces
+the reader and is shaded to look round, which keeps edges clean at any size and makes soft shadows and
+focus cheap. **Keep it fine: it is a sewing thread, not a rope.**
 
 | File | What it does |
 | --- | --- |
 | `index.js` | Starts up, lays everything out, runs the frames |
-| `stage.js`, `room.js` | Canvas, camera, light, shadows and reflections |
-| `cord.js` | The twisted cord, swept in the vertex shader |
-| `route.js` | Depth along the thread: over and under the letters, under the page at words |
-| `string.js` | The cord moving when the pointer brushes it |
-| `letters.js`, `glyphs.js` | The name, from the outlines of Archivo 800 |
-| `needle.js`, `spool.js`, `engine.js`, `leads.js`, `coil.js` | One object each |
+| `stage.js`, `gl.js`, `lines.js` | Canvas and the reader's eye, a little WebGL, the shared line shader |
+| `route.js` | The thread's way through space: behind letters, under the page at words, round the pulleys |
+| `thread.js`, `motion.js`, `needle.js` | The thread, how it moves when you brush it, the needle that leads it |
+| `name.js` | A mask of the name's letters, so the thread knows when it is behind one |
+| `fibres.js`, `strings.js`, `coil.js` | Raw data spun into one thread, the strung skills circle, the spring |
+| `pen.js`, `engine.js` | Line drawing of solid objects, and the engine drawn with it |
 
 ## When it stays flat
 
-The original drawing is still there and is what people get with reduced motion on, without WebGL or a
+The original drawing is still there and is what people get with reduced motion on, without WebGL 2 or a
 graphics card, if the 3D file doesn't load, or if the page can't keep up. The case studies don't load
 this layer at all.
 
