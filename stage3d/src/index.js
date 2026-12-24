@@ -108,7 +108,7 @@ function placeCoil() {
   coil.mesh.visible = false;
   if (!coil.on) return;
   coil.place(f.pts);
-  blank(geo, f);
+  blank(geo, { start: f.start, end: T.total + geo.step });        // to the very end: the rest belongs to the plug
 }
 
 // points along an SVG path in its own units; walking one is slow, so each is only walked once
@@ -275,14 +275,15 @@ function stop() {
 const idle = window.requestIdleCallback ? (f) => window.requestIdleCallback(f, { timeout: 500 }) : (f) => setTimeout(f, 80);
 
 // Everything below the hero, one piece at a time so the opening stays smooth.
+// Each stays out of sight until the page has been laid out with it.
 const furniture = [
-  (r) => { spool = new Spool(r); stage.scene.add(spool.group); },
-  (r) => { coil = new Coil(r); stage.scene.add(coil.mesh); },
-  (r) => { engine = new Engine(r); leads = new Leads(document.querySelector('.engine-wrap')); stage.scene.add(engine.group, engine.belt.mesh); watchEngine(); }
+  (r) => { spool = new Spool(r); return [spool.group]; },
+  (r) => { coil = new Coil(r); return [coil.mesh]; },
+  (r) => { engine = new Engine(r); leads = new Leads(document.querySelector('.engine-wrap')); watchEngine(); return [engine.group, engine.belt.mesh]; }
 ];
 function furnish() {
   const make = furniture.shift();
-  if (make) { make(thickness()); planned = ''; }
+  if (make) { make(thickness()).forEach((o) => { o.visible = false; stage.scene.add(o); }); planned = ''; }
   return furniture.length > 0;
 }
 function furnishSlowly() {
