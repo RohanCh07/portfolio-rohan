@@ -1868,6 +1868,10 @@ html { scrollbar-gutter: stable; }
 /* the engine can be turned by hand; its labels come in once it is together */
 .has-stage .engine-wrap { touch-action: pan-y; -webkit-user-select: none; user-select: none; }
 @media (hover: hover) and (pointer: fine) { .has-stage .engine-wrap { cursor: grab; } .has-stage .engine-wrap.is-held { cursor: grabbing; } }
+@media (min-width: 1101px) {                                   /* the circle is strung here, so the top two labels stand clear of it */
+  .has-stage .skill[data-t="0.222"][data-side="l"] :is(h3, p) { transform: translateX(-1.1rem); }
+  .has-stage .skill[data-t="0.222"][data-side="r"] :is(h3, p) { transform: translateX(1.1rem); }
+}
 .has-stage .ecall { opacity: 0; transition: opacity .5s var(--ease); pointer-events: none; }
 .has-stage .is-built .ecall { opacity: 1; }
 @media (min-width: 1101px) {

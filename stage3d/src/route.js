@@ -30,7 +30,8 @@ export function route(T, stage, max, elsewhere, belt) {
     const band = bands[b], in3d = i < heroEnd;
     g.under[i] = in3d ? 0 : 1; g.deep[i] = smooth(0, 240, T.heroEnd - s);
     g.paper[i] = band.pale ? 1 : 0;
-    g.free[i] = in3d ? 1 : band.sway === undefined ? 0.55 : band.sway;
+    const room = Math.min(g.px[i], stage.W - g.px[i]) / Math.min(150, stage.W * 0.2);          // by the edge of the screen it swings less, so it stays in view
+    g.free[i] = in3d ? mix(0.3, 1, smooth(0, 1, room)) : band.sway === undefined ? 0.55 : band.sway;
   }
   elsewhere.forEach((q) => hide(g, q));
   const near = words(g, T);
