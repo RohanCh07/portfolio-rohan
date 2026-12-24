@@ -1864,7 +1864,7 @@ html { scrollbar-gutter: stable; }
 .has-stage .thread, .has-stage .skillmap__lines { visibility: hidden; }
 .has-stage .hero--stickers .hero__title { color: transparent; text-shadow: none; }
 .has-stage .engine { visibility: hidden; }
-.has-stage .engine-wrap { touch-action: pan-y; }
+.has-stage .engine-wrap { touch-action: pan-y; -webkit-user-select: none; user-select: none; }
 @media (hover: hover) and (pointer: fine) { .has-stage .engine-wrap { cursor: grab; } .has-stage .engine-wrap.is-held { cursor: grabbing; } }
 .has-stage .ecall { opacity: 0; transition: opacity .5s var(--ease); pointer-events: none; }
 .has-stage .is-built .ecall, .has-stage .is-built .eleads { opacity: 1; }

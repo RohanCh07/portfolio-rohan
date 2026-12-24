@@ -562,7 +562,7 @@
           bottom = Math.min(r.bottom, base + (caps ? 0.05 : 0.24) * fs);
         }
         m.appendChild(mk('rect', { x: (r.left - mRect.left - PAD).toFixed(1), y: (top - mRect.top - PAD).toFixed(1), width: (r.width + PAD * 2).toFixed(1), height: (bottom - top + PAD * 2).toFixed(1), fill: 'black' }));
-        boxes.push([r.left - mRect.left, top - mRect.top, r.right - mRect.left, bottom - mRect.top]);
+        if (!el.closest('.ecall')) boxes.push([r.left - mRect.left, top - mRect.top, r.right - mRect.left, bottom - mRect.top]);   // the engine's labels are solid and cover it themselves
       }
     }
     if (stage3d) stage3d.plan(T);
