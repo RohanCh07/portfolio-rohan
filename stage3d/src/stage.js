@@ -62,6 +62,9 @@ export class Stage {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   }
 
+  // The point z in front of the page that is seen against the spot x, y on it.
+  under(x, y, z) { const [ex, ey, d] = this.eye, k = (d - z) / d; return [ex + (x - ex) * k, ey + (y - ey) * k, z]; }
+
   // Where a point in space is seen against the page.
   seen(x, y, z) {
     const [ex, ey, d] = this.eye, k = d / (d - z);

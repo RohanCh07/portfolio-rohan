@@ -1,5 +1,5 @@
 import { Program, buffer, CORNERS } from './gl.js';
-import { GAP, LINE_FRAG, LINE_VERT, SHADOW } from './lines.js';
+import { GAP, LETTER, LINE_FRAG, LINE_VERT, SHADOW } from './lines.js';
 
 /* The thread: one fine strand down the whole page. Its points live in one buffer that is rewritten as
    it moves; the graphics card joins them up, four neighbours at a time, so the strip bends smoothly. */
@@ -23,23 +23,15 @@ const VERT = LINE_VERT + /* glsl */`
   }
 `;
 
-const FRAG = LINE_FRAG + /* glsl */`
-  uniform float uDrawn;
+const FRAG = LINE_FRAG + LETTER + /* glsl */`
+  uniform float uFrom, uDrawn;
   uniform vec3 uInk;
   uniform float uShade;
-  uniform sampler2D uName;
-  uniform vec4 uNameBox;
   in float vAlong;
   in vec2 vPaper;
 
-  float letter(vec2 at, float blur) {
-    vec2 q = (at - uNameBox.xy) / uNameBox.zw;
-    if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) return 0.0;
-    return textureLod(uName, q, blur).r;
-  }
-
   void main() {
-    if (vAlong > uDrawn) discard;
+    if (vAlong > uDrawn || vAlong < uFrom) discard;
     float a = cover();
     if (vPaper.x > 0.5) a *= smoothstep(-1.4, 0.5, vHigh);                      // gone under the page
     else if (vHigh < 0.0 && uPass != ${SHADOW}) a *= 1.0 - letter(vPage, 0.0);  // behind a letter
@@ -127,11 +119,11 @@ export class Thread {
     return out;
   }
 
-  // points a to b, as far along as `drawn`
-  draw(a, b, pass, shared, drawn) {
+  // points a to b, as far along as `drawn`, starting `from` px along
+  draw(a, b, pass, shared, drawn, from = 0) {
     if (b <= a) return;
     const { gl } = this;
-    this.program.use(shared).set({ uPass: pass, uDrawn: drawn });
+    this.program.use(shared).set({ uPass: pass, uDrawn: drawn, uFrom: from });
     gl.bindVertexArray(this.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.atBuf);
     for (let k = 0; k < 4; k++) gl.vertexAttribPointer(1 + k, 4, gl.FLOAT, false, 16, (this.o(a) - 4 + k * 4) * 4);

@@ -7,13 +7,14 @@ export class Name {
     this.pen = this.canvas.getContext('2d', { willReadFrequently: true });
     this.tex = gl.createTexture();
     this.box = [0, 0, 1, 1];
-    this.letters = [];
+    this.letters = []; this.lines = [];
   }
 
   // lines: the elements that hold the name, one per line
   draw(lines, mainRect, ascentOf, dpr) {
     const list = this.letters = lines.flatMap((el) => lettersOf(el, mainRect, ascentOf(el)));
     if (!list.length) return;
+    this.lines = lines.map((el) => { const l = list.filter((q) => q.el === el); return [l[0].x, l[0].y - l[0].size * 0.72, l[l.length - 1].x + l[l.length - 1].w, l[0].y]; });      // left, top, right and foot of each
     const pad = 40;
     const x0 = Math.floor(Math.min(...list.map((l) => l.x)) - pad), y0 = Math.floor(Math.min(...list.map((l) => l.y - l.size)) - pad);
     const x1 = Math.ceil(Math.max(...list.map((l) => l.x + l.w)) + pad), y1 = Math.ceil(Math.max(...list.map((l) => l.y)) + l0(list) + pad);
@@ -52,7 +53,7 @@ function lettersOf(el, mainRect, ascent) {
     range.setStart(text, i); range.setEnd(text, i + 1);
     const r = range.getBoundingClientRect();
     out.push({
-      ch: upper ? text.data[i].toUpperCase() : text.data[i], font: `${cs.fontWeight} ${size}px ${cs.fontFamily}`, size,
+      el, ch: upper ? text.data[i].toUpperCase() : text.data[i], font: `${cs.fontWeight} ${size}px ${cs.fontFamily}`, size,
       x: r.left - dx - mainRect.left, y: r.top - dy + ascent * size - mainRect.top, w: r.width
     });
   }

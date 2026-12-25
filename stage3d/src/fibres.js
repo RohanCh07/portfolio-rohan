@@ -1,5 +1,6 @@
 import { Program, buffer } from './gl.js';
 import { LINE_FRAG, LINE_VERT, SHADOW } from './lines.js';
+import { mix, smooth } from './util.js';
 
 /* From raw data to the right answer: the thread comes apart into its loose fibres, they drift about
    in a cloud, and then they are spun back into one clean thread. */
@@ -89,13 +90,20 @@ export class Fibres {
     this.facing = [W / 2, (this.from[1] + this.to[1]) / 2];
   }
 
+  // the middle of the cloud, t of the way down it; p: that spot on the plain thread, moved to there
+  middle(t, p, stage) {
+    const { from, to, wide, facing } = this, open = smooth(0, 0.22, t) * Math.pow(1 - smooth(0.34, 0.86, t), 1.5), z = 5 + wide * 1.25 * open, k = (stage.D - z) / stage.D;
+    if (t < 1) { p[0] = facing[0] + (mix(from[0], to[0], t) - facing[0]) * k; p[1] = facing[1] + (mix(from[1], to[1], t) - facing[1]) * k; p[2] = z; }
+  }
+
   draw(pass, shared, grown, now, ptr) {
     if (grown <= 0) return;
     const { gl, hand } = this;
     hand[2] += ((ptr ? 1 : 0) - hand[2]) * 0.08; if (ptr) { hand[0] = ptr.x; hand[1] = ptr.y; }
     this.program.use(shared).set({ uPass: pass, uFrom: this.from, uTo: this.to, uFacing: this.facing, uTime: now, uGrown: grown, uWide: this.wide, uHand: hand, uFocal: this.wide * 1.2 });
     gl.bindVertexArray(this.vao);
-    gl.disable(gl.DEPTH_TEST); gl.depthMask(false);
+    if (pass === SHADOW) gl.disable(gl.DEPTH_TEST);
+    gl.depthMask(false);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (STEPS + 1) * 2, pass === SHADOW ? SHADED : COUNT);
     if (pass === SHADOW) {
       const { from, to, wide } = this, [fx, fy] = shared.uFall, y = from[1] + (to[1] - from[1]) * 0.27;

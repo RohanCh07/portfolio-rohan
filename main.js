@@ -246,7 +246,7 @@
       var top = r.top - mRect.top, h = r.height;
       var narrow = window.innerWidth <= 1100;
       var d = band.dataset;
-      var spec = (stage3d && narrow && d.thread3dMobile) || (narrow && d.threadMobile) || (stage3d && d.thread3d) || d.thread || PROJECT_PATTERNS[projIdx++ % 2];
+      var spec = (stage3d && narrow && window.innerWidth > 760 && d.thread3dTablet) || (stage3d && narrow && d.thread3dMobile) || (narrow && d.threadMobile) || (stage3d && d.thread3d) || d.thread || PROJECT_PATTERNS[projIdx++ % 2];
       spec.trim().split(/\s+/).forEach(function (tok) {
         var pt, deep = tok.split('@'), z = (parseFloat(deep[1]) || 0) * W / 1440;   // …@120 = that far out of the page (minus = behind it), at 1440 px wide
         tok = deep[0];
@@ -574,7 +574,7 @@
           bottom = Math.min(r.bottom, base + (caps ? 0.05 : 0.24) * fs);
         }
         m.appendChild(mk('rect', { x: (r.left - mRect.left - PAD).toFixed(1), y: (top - mRect.top - PAD).toFixed(1), width: (r.width + PAD * 2).toFixed(1), height: (bottom - top + PAD * 2).toFixed(1), fill: 'black' }));
-        if (!el.closest('.ecall')) boxes.push([r.left - mRect.left, top - mRect.top, r.right - mRect.left, bottom - mRect.top]);   // the engine's labels are solid and cover it themselves
+        if (!el.closest('.ecall, .stickers')) boxes.push([r.left - mRect.left, top - mRect.top, r.right - mRect.left, bottom - mRect.top]);   // stickers and the engine's labels are solid and cover it themselves
       }
     }
     if (stage3d) stage3d.plan(T);

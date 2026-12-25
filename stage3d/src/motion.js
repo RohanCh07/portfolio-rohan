@@ -12,12 +12,20 @@ export class Motion {
     this.free = new Float32Array(m).map((_, i) => g.free[Math.min(g.n - 1, i * NODE)]);
     this.born = new Float32Array(m).fill(-1);          // when the tip passed each node
     if (born) this.born.set(born.subarray(0, m));
-    this.live = 0; this.tip = 0;
+    this.live = 0; this.tip = 0; this.from = 0;
   }
 
-  // The tip has reached `drawn`: note the time for the nodes it has just passed.
-  passed(drawn, now) {
+  // The tip has reached `drawn`: note the time for the nodes it has just passed. While the kite is
+  // still pulling the thread out, its other end is at `from`.
+  passed(drawn, now, from) {
     const { born, g, m } = this, k = Math.min(m, Math.floor(drawn / (g.step * NODE)));
+    this.from = from;
+    if (from > 0) {
+      const a = Math.ceil(from / (g.step * NODE));
+      for (let i = 0; i < m; i++) if (i < a || i >= k) born[i] = -1; else if (born[i] < 0) born[i] = now;
+      this.tip = drawn; this.old = true;
+      return;
+    }
     for (let i = k - 1; i >= 0 && born[i] < 0; i--) born[i] = this.old ? now : now - 99;        // what was there before us has long settled
     for (let i = k; i < m && born[i] >= 0; i++) born[i] = -1;
     this.tip = drawn; this.old = true;
@@ -61,7 +69,7 @@ export class Motion {
       let x = mix(ox[k], ox[k + 1], w), y = mix(oy[k], oy[k + 1], w), z = mix(oz[k], oz[k + 1], w);
       if (f > 0.01) {
         if (k !== node) { node = k; s0 = slack(k); s1 = slack(k + 1); }
-        const l = mix(s0, s1, w) * smooth(0, 150, this.tip - s), sway = f * 3.2;        // the tip keeps its own end taut
+        const l = mix(s0, s1, w) * smooth(0, 150, this.tip - s) * smooth(0, 220, s - this.from), sway = f * 3.2;        // both ends are held taut
         x += Math.sin(s * 0.017 + 1.3) * 16 * l + Math.sin(now * 0.62 + s * 0.006) * sway;
         y += (Math.sin(s * 0.0135) + 0.35 * Math.sin(s * 0.029 + 4)) * 20 * l + Math.sin(now * 0.5 + s * 0.0085 + 1.3) * sway;
         z += Math.sin(s * 0.012 + 2.1) * 70 * l + Math.sin(now * 0.44 + s * 0.0075) * sway * 3.4;

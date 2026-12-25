@@ -79,3 +79,13 @@ export const LINE_FRAG = /* glsl */`
   }
   vec4 ink(vec3 rgb, float a) { return vec4(rgb * a, a); }
 `;
+
+// how much of a letter of the name covers a spot on the page (see name.js)
+export const LETTER = /* glsl */`
+  uniform sampler2D uName;
+  uniform vec4 uNameBox;
+  float letter(vec2 at, float blur) {
+    vec2 q = (at - uNameBox.xy) / uNameBox.zw;
+    return q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0 ? 0.0 : textureLod(uName, q, blur).r;
+  }
+`;

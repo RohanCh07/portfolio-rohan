@@ -107,9 +107,9 @@ export class Strings {
     });
     gl.bindVertexArray(this.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.loudBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, loud);
-    gl.disable(gl.DEPTH_TEST); gl.depthMask(false);
+    gl.depthMask(false);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (STEPS + 1) * 2, COUNT);
-    gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
+    gl.depthMask(true);
     for (const line of this.sides) for (const pass of [GAP, INK]) line.draw(0, ARC - 1, pass, shared, half > 0.998 ? 1e9 : half * 1000);
   }
 }

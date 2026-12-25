@@ -2,7 +2,7 @@ import { clamp, mix, smooth } from './util.js';
 
 /* The thread's way through space. main.js plans it across the page and says how far in front of the
    page or behind it each anchor lies; here it becomes evenly spaced points in space. */
-export function route(T, stage, max, elsewhere, belt) {
+export function route(T, stage, max, elsewhere, belt, wide) {
   const step = Math.max(4, T.total / (max - 4)), n = Math.min(max, Math.ceil(T.total / step) + 1);
   const g = {
     n, step,
@@ -12,7 +12,8 @@ export function route(T, stage, max, elsewhere, belt) {
     under: new Uint8Array(n),                          // 1 where it can go under the page
     paper: new Uint8Array(n),                          // 1 where its shadow falls on something pale
     free: new Float32Array(n),                         // how freely it moves, 0 to 1
-    deep: new Float32Array(n)                          // how far it may swing back behind the page, 0 to 1
+    deep: new Float32Array(n),                         // how far it may swing back behind the page, 0 to 1
+    busy: new Uint8Array(n)                            // 1 where the yo-yo would sit on words
   };
   const heroEnd = Math.min(n, Math.ceil(T.heroEnd / step)), top = stage.top;
   const bands = T.bands.map((el, i) => {
@@ -33,15 +34,16 @@ export function route(T, stage, max, elsewhere, belt) {
     g.free[i] = in3d ? mix(0.3, 1, smooth(0, 1, room)) : band.sway === undefined ? 0.55 : band.sway;
   }
   elsewhere.forEach((q) => hide(g, q));
-  const near = words(g, T);
+  const near = g.near = words(g, T, wide);
   if (belt) {                                          // held by the engine, well clear of the page
     const a = Math.max(0, Math.floor(belt.start / step) - TIE), b = Math.min(n - 1, Math.ceil(belt.end / step) + TIE);
     for (let i = a; i <= b; i++) { g.under[i] = near[i] = 0; if (i >= a + TIE && i <= b - TIE) g.free[i] = 0; }
   }
   loosen(g);
   // On the page it lies just above the paper, lifts off where nothing holds it, and dips under words.
+  const last = heroEnd > 0 ? g.z[heroEnd - 1] : 0;     // it comes down to the page gently after the hero
   for (let i = 0; i < n; i++) {
-    const up = i < heroEnd ? g.z[i] : (3 + g.free[i] * (16 + 9 * Math.sin(i * step * 0.011))) * smooth(-1, 60, i - heroEnd);
+    const up = i < heroEnd ? g.z[i] : mix(last, 3 + g.free[i] * (16 + 9 * Math.sin(i * step * 0.011)), smooth(0, 70, i - heroEnd));
     g.z[i] = near[i] ? mix(Math.max(2, up), -14, smooth(0, 1, near[i])) : up;
     if (near[i] && i < heroEnd) g.under[i] = 1;
   }
@@ -72,12 +74,14 @@ function hide(g, f) {
 }
 
 // The thread never runs across words: it goes under the page just before them and comes up after.
-// How close each point is to one, from 0 to 1 on top of it.
-function words(g, T) {
-  const { step, n } = g, bin = 200, bins = {}, pad = 5, near = new Float32Array(n), ramp = Math.round(28 / step);
-  (T.textBoxes || []).forEach((b) => { for (let k = Math.floor((b[1] - 20) / bin); k <= Math.floor((b[3] + 20) / bin); k++) (bins[k] = bins[k] || []).push(b); });
+// How close each point is to one, from 0 to 1 on top of it. Also notes where something `wide` px across would cover one.
+function words(g, T, wide) {
+  const { step, n } = g, bin = 200, bins = {}, pad = 5, near = new Float32Array(n), ramp = Math.round(28 / step), r = wide / 2;
+  (T.textBoxes || []).forEach((b) => { for (let k = Math.floor((b[1] - r - 4) / bin); k <= Math.floor((b[3] + r + 4) / bin); k++) (bins[k] = bins[k] || []).push(b); });
+  const covers = (b, x, y) => Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - y, 0, y - b[3])) < r;
   for (let i = 0; i < n; i++) {
     const list = bins[Math.floor(g.py[i] / bin)], x = g.px[i], y = g.py[i];
+    if (list && list.some((b) => covers(b, x, y))) g.busy[i] = 1;
     if (!list || !list.some((b) => x > b[0] - pad && x < b[2] + pad && y > b[1] - pad && y < b[3] + pad)) continue;
     for (let k = -ramp; k <= ramp; k++) if (i + k >= 0 && i + k < n) near[i + k] = Math.max(near[i + k], 1 - Math.abs(k) / (ramp + 1));
   }

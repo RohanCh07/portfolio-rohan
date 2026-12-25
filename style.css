@@ -1882,3 +1882,16 @@ html { scrollbar-gutter: stable; }
   .has-stage .ecall:nth-of-type(5) { left: 34% !important; top: 104% !important; }
 }
 @media (max-width: 1100px) { .has-stage .ecall:nth-of-type(2) { left: 0 !important; } .has-stage .ecall:nth-of-type(3) { left: auto !important; right: 0; } }
+/* the kite takes the star's place, and two stickers move over for the thread and the yo-yo */
+.has-stage #stStar { display: none; }
+@media (min-width: 761px) {
+  .has-stage #stRest { --x: 45.5% !important; --y: 82.5% !important; --r: 3deg !important; }
+  .has-stage #stCerebra { --x: 36.5% !important; --y: 72% !important; }
+}
+/* clear patches over the kite and the yo-yo, to take hold of them */
+.has-stage .toy { position: absolute; left: 0; top: 0; z-index: 5; border-radius: 50%; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+@media (hover: hover) and (pointer: fine) { .has-stage .toy { cursor: grab; } .has-stage .toy.is-held { cursor: grabbing; } }
+/* the yo-yo hangs where the plug is, so the plug only shows as a ring when it has keyboard focus */
+.has-stage .plug { width: 84px; height: 84px; margin: -42px 0 0 -42px; }
+.has-stage .plug::before, .has-stage .plug::after { opacity: 0; }
+.has-stage .plug__hint { top: calc(100% + .1rem); }

@@ -46,5 +46,8 @@ export class Coil {
     this.line.moved(0, N - 1);
   }
 
+  // the end of it, when only part of it is wound
+  end(part) { return this.line.point(part * 1000, 1000 / (N - 1), [0, 0, 0]); }
+
   draw(pass, shared, part) { if (part > 0.001) this.line.draw(0, N - 1, pass, shared, part > 0.998 ? 1e9 : part * 1000); }
 }
