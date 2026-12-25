@@ -509,6 +509,45 @@ function paperFor(slug) {
 
 const v = { css: hash('style.css'), js: hash('main.js') };
 
+// The one address Google should list. rohanchauhan.in and chauhanrohan.vercel.app both
+// redirect or point here, so every canonical tag, social card and sitemap entry uses it.
+const SITE = 'https://www.rohanchauhan.in';
+const PERSON_ID = SITE + '/#person';
+// JSON for a <script type="application/ld+json"> block; "<" is escaped so text can never close the tag
+const ldjson = o => JSON.stringify(o, null, 2).replace(/</g, '\\u003c');
+
+function structuredData(p, url) {
+  const work = {
+    '@type': 'CreativeWork',
+    '@id': url + '#project',
+    name: p.name,
+    headline: p.name,
+    description: p.pitch,
+    url,
+    image: SITE + '/assets/og-image.jpg',
+    genre: p.area,
+    keywords: p.stack.join(', '),
+    author: { '@type': 'Person', '@id': PERSON_ID, name: 'Rohan Chauhan', url: SITE + '/' },
+    inLanguage: 'en',
+  };
+  if (/^\d{4}$/.test(p.year)) work.dateCreated = p.year;
+  const sameAs = p.links.map(l => l.href).filter(h => /^https:\/\//.test(h));
+  if (sameAs.length) work.sameAs = sameAs;
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      work,
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Rohan Chauhan', item: SITE + '/' },
+          { '@type': 'ListItem', position: 2, name: p.name, item: url },
+        ],
+      },
+    ],
+  };
+}
+
 // short statements for each project's side card (hero)
 const LINES = {
   'lumida': ['Read-only.', 'Evidence first.'],
@@ -530,6 +569,7 @@ function page(p, i) {
   const next = PROJECTS[(i + 1) % PROJECTS.length];
   const num = pad(i + 1);
   const title = `${p.name} — Rohan Chauhan`;
+  const url = `${SITE}/work/${p.slug}`;
   const chapters = [['overview', 'Overview'], ['problem', 'Problem'], ['system', 'How it works'], ['decisions', 'Decisions'], ['flow', 'Flow'], ['outcome', 'Outcome']];
   const tones = ['paper', 'ink'];
   let t = 0, g = 0;
@@ -549,10 +589,22 @@ function page(p, i) {
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>${esc(title)}</title>
   <meta name="description" content="${esc(p.pitch)}">
+  <meta name="author" content="Rohan Chauhan">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="canonical" href="${url}">
   <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Rohan Chauhan">
+  <meta property="og:url" content="${url}">
   <meta property="og:title" content="${esc(title)}">
   <meta property="og:description" content="${esc(p.pitch)}">
-  <meta property="og:image" content="/assets/og-image.jpg">
+  <meta property="og:image" content="${SITE}/assets/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="article:author" content="${SITE}/">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${esc(title)}">
+  <meta name="twitter:description" content="${esc(p.pitch)}">
+  <meta name="twitter:image" content="${SITE}/assets/og-image.jpg">
   <meta name="theme-color" content="#050505">
   <meta name="color-scheme" content="light">
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
@@ -563,6 +615,9 @@ function page(p, i) {
   <link rel="stylesheet" href="/style.css?v=${v.css}">
   <link rel="prev" href="/work/${PROJECTS[(i - 1 + PROJECTS.length) % PROJECTS.length].slug}">
   <link rel="next" href="/work/${next.slug}">
+  <script type="application/ld+json">
+${ldjson(structuredData(p, url))}
+  </script>
   <script>
     (function () { var d = document.documentElement; d.classList.add('js', 'study-page'); try { localStorage.removeItem('theme'); } catch (e) {} })();
   </script>
@@ -746,12 +801,13 @@ PROJECTS.forEach((p, i) => {
   console.log('work/' + p.slug + '.html');
 });
 
-// sitemap
-const base = 'https://chauhanrohan.vercel.app';
+// sitemap: the homepage plus every case study linked from it, on the canonical address.
+// lastmod is the build date, since a build is what changes these pages.
+const today = new Date().toISOString().slice(0, 10);
 fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>${base}/</loc><changefreq>monthly</changefreq><priority>1.0</priority></url>
-${ALL_PROJECTS.map(p => `  <url><loc>${base}/work/${p.slug}</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>`).join('\n')}
+  <url><loc>${SITE}/</loc><lastmod>${today}</lastmod></url>
+${PROJECTS.map(p => `  <url><loc>${SITE}/work/${p.slug}</loc><lastmod>${today}</lastmod></url>`).join('\n')}
 </urlset>
 `);
 console.log('sitemap.xml updated');
