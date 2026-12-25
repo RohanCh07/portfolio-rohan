@@ -33,7 +33,7 @@ focus cheap. **Keep it fine: it is a sewing thread, not a rope.**
 | `index.js` | Starts up, lays everything out, runs the frames |
 | `stage.js`, `gl.js`, `lines.js` | Canvas and the reader's eye, a little WebGL, the shared line shader |
 | `route.js` | The thread's way through space: behind letters, under the page at words, round the pulleys |
-| `thread.js`, `motion.js`, `needle.js` | The thread, how it moves when you brush it, the needle that leads it |
+| `thread.js`, `motion.js` | The thread, and how it moves when you brush it |
 | `name.js` | A mask of the name's letters, so the thread knows when it is behind one |
 | `fibres.js`, `strings.js`, `coil.js` | Raw data spun into one thread, the strung skills circle, the spring |
 | `pen.js`, `engine.js` | Line drawing of solid objects, and the engine drawn with it |

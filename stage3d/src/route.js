@@ -12,8 +12,7 @@ export function route(T, stage, max, elsewhere, belt) {
     under: new Uint8Array(n),                          // 1 where it can go under the page
     paper: new Uint8Array(n),                          // 1 where its shadow falls on something pale
     free: new Float32Array(n),                         // how freely it moves, 0 to 1
-    deep: new Float32Array(n),                         // how far it may swing back behind the page, 0 to 1
-    handed: []                                         // stretches with no needle in front
+    deep: new Float32Array(n)                          // how far it may swing back behind the page, 0 to 1
   };
   const heroEnd = Math.min(n, Math.ceil(T.heroEnd / step)), top = stage.top;
   const bands = T.bands.map((el, i) => {
@@ -38,7 +37,6 @@ export function route(T, stage, max, elsewhere, belt) {
   if (belt) {                                          // held by the engine, well clear of the page
     const a = Math.max(0, Math.floor(belt.start / step) - TIE), b = Math.min(n - 1, Math.ceil(belt.end / step) + TIE);
     for (let i = a; i <= b; i++) { g.under[i] = near[i] = 0; if (i >= a + TIE && i <= b - TIE) g.free[i] = 0; }
-    g.handed.push(belt);
   }
   loosen(g);
   // On the page it lies just above the paper, lifts off where nothing holds it, and dips under words.
@@ -71,7 +69,6 @@ function isPale(el) {
 // A stretch of the thread that something else draws.
 function hide(g, f) {
   for (let i = Math.max(0, Math.ceil(f.start / g.step)); i <= f.end / g.step && i < g.n; i++) { g.shown[i] = 0; g.free[i] = 0; }
-  g.handed.push(f);
 }
 
 // The thread never runs across words: it goes under the page just before them and comes up after.

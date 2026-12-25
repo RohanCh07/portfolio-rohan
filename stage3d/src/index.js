@@ -2,7 +2,6 @@
    it a place in space, moves it and draws it. See README.md in this folder. */
 import { Stage } from './stage.js';
 import { Thread } from './thread.js';
-import { Needle } from './needle.js';
 import { Name } from './name.js';
 import { Fibres, WHOLE } from './fibres.js';
 import { Strings } from './strings.js';
@@ -21,7 +20,7 @@ const touch = window.matchMedia('(hover: none)').matches;
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const byId = (id) => document.getElementById(id);
 
-let stage, thread, needle, name, fibres, strings, pen, engine, coil, T = null, geo = null;
+let stage, thread, name, fibres, strings, pen, engine, coil, T = null, geo = null;
 const motion = new Motion();
 let drawn = 0, half = 0, clock = 0, last = 0, awake = 0;
 
@@ -42,7 +41,7 @@ function build(state) {
   if (key === planned) return;
   planned = key;
   stage.layout();
-    const { figSpin: spin, engine: belt, coil: spring } = T.figById, elsewhere = (T.gaps || []).slice(), mr = main.getBoundingClientRect();
+  const { figSpin: spin, engine: belt, coil: spring } = T.figById, elsewhere = (T.gaps || []).slice(), mr = main.getBoundingClientRect();
   name.draw(['heroL1', 'heroL2'].map(byId), mr, bridge.ascentOf, stage.dpr);
   fibres.on = !!spin;
   if (spin) { fibres.place(spin, clamp(stage.W * 0.104, 90, 190), stage.W); elsewhere.push({ start: spin.start + 7, end: mix(spin.start, spin.end, WHOLE) }); }
@@ -111,7 +110,7 @@ function frame(now) {
 
   const top = y - stage.top - 80, bot = top + stage.vh + 160;
   // the stretch of thread that is on screen
-  const tip = Math.min(geo.n - 1, Math.ceil((drawn + size.long) / geo.step) + 1);
+  const tip = Math.min(geo.n - 1, Math.ceil(drawn / geo.step) + 1);
   let a = -1, b = -1, loose = false;
   for (let i = 0; i <= tip; i += 8) if (geo.py[i] > top && geo.py[i] < bot) { if (a < 0) a = i; b = i; loose = loose || geo.free[i] > 0.05; }
   const seen = (o) => o.on && o.top < bot && o.bottom > top;
@@ -141,7 +140,6 @@ function frame(now) {
   if (ring && near) { if (crossed.on) strings.brush(crossed.x, crossed.y, hand.x, hand.y, stage); }
   crossed.x = hand.x; crossed.y = hand.y; crossed.on = near;
   focus += ((motor ? 120 * engine.k : 0) - focus) * ease;                // the engine stands well in front of the page
-  needle.follow(thread, geo, T, drawn, size);
 
   stage.clear();
   name.bind();
@@ -155,10 +153,10 @@ function frame(now) {
   gl.blendEquation(gl.MAX);                            // where two shadows cross it is no darker
   if (cloud) fibres.draw(SHADOW, shared, spun, clock, hand);
   if (spring) coil.draw(SHADOW, shared, wound);
-  if (a >= 0) { thread.draw(a, b, SHADOW, shared); needle.draw(SHADOW, shared); }
+  if (a >= 0) thread.draw(a, b, SHADOW, shared);
   gl.blendEquation(gl.FUNC_ADD);
   if (motor) { pen.start(stage.eye); engine.draw(pen); pen.draw(shared); }
-  if (a >= 0) { thread.draw(a, b, GAP, shared); thread.draw(a, b, INK, shared); needle.draw(INK, shared); }
+  if (a >= 0) { thread.draw(a, b, GAP, shared); thread.draw(a, b, INK, shared); }
   if (spring) { coil.draw(GAP, shared, wound); coil.draw(INK, shared, wound); }
   if (cloud) fibres.draw(INK, shared, spun, clock, hand);
   if (ring) strings.draw(shared, half, dt, clock);
@@ -203,7 +201,6 @@ const size = {};
 function measure() {
   const w = main.clientWidth;
   size.radius = clamp(w * 0.00078, 0.95, 1.35);        // the weight of the flat drawing's line
-  size.long = clamp(w * 0.058, 52, 96); size.wide = clamp(w * 0.0015, 1.7, 2.6);
 }
 
 function start() {
@@ -212,7 +209,7 @@ function start() {
   try {
     stage = new Stage(main, { touch, anyway: anyway || still });
     const gl = stage.gl;
-    thread = new Thread(gl, 9000); needle = new Needle(gl); name = new Name(gl);
+    thread = new Thread(gl, 9000); name = new Name(gl);
     fibres = new Fibres(gl); strings = new Strings(gl, thread); coil = new Coil(gl, thread); pen = new Pen(gl);
   } catch (e) { bridge.skip(); return; }               // no WebGL here
   const wrap = document.querySelector('.engine-wrap');
@@ -229,7 +226,7 @@ function start() {
     half(v) { half = v; wake(); },                     // how much of the skills circle is drawn
     pull(x, y, k) { coil.pull(x, y, k); wake(); }      // the plug has been dragged by x, y; k = 1 is taut
   });
-  if (still) { window.stage3d = { stage, thread, needle, fibres, strings, pen, engine, coil, name, motion, ptr, frame, wake, stop, shared, size, get geo() { return geo; }, get T() { return T; }, setDrawn(v) { drawn = v; } }; return; }
+  if (still) { window.stage3d = { stage, thread, fibres, strings, pen, engine, coil, name, motion, ptr, frame, wake, stop, shared, size, get geo() { return geo; }, get T() { return T; }, setDrawn(v) { drawn = v; } }; return; }
   running = true;
   requestAnimationFrame((t) => { last = t; loop(t); });
 }
