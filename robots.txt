@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://chauhanrohan.vercel.app/sitemap.xml
+Sitemap: https://www.rohanchauhan.in/sitemap.xml
