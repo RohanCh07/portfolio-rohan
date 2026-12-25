@@ -1891,6 +1891,10 @@ html { scrollbar-gutter: stable; }
 /* clear patches over the kite and the yo-yo, to take hold of them */
 .has-stage .toy { position: absolute; left: 0; top: 0; z-index: 5; border-radius: 50%; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 @media (hover: hover) and (pointer: fine) { .has-stage .toy { cursor: grab; } .has-stage .toy.is-held { cursor: grabbing; } }
+/* the cursor's label stands beside them, where it doesn't hide them, and goes while something is held */
+.has-stage .cursor.is-active[data-label="Pull"] { width: 52px; height: 52px; margin: 60px 0 0 60px; }
+.has-stage .cursor.is-active[data-label="Toss"] { width: 52px; height: 52px; margin: -26px 0 0 -104px; }
+.has-stage:has(.is-held) .cursor { opacity: 0; }
 /* the yo-yo hangs where the plug is, so the plug only shows as a ring when it has keyboard focus */
 .has-stage .plug { width: 84px; height: 84px; margin: -42px 0 0 -42px; }
 .has-stage .plug::before, .has-stage .plug::after { opacity: 0; }
