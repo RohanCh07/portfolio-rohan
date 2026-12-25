@@ -104,11 +104,11 @@ function watchToys() {
   y.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch' && opened) { yoyo.toss(44); wake(); } });
   y.addEventListener('click', () => { if (opened) { yoyo.toss(size.toss); wake(); } });
 }
-// keep the patches over them
+// keep the patches over them, but never past the edge of the page: that would widen it on phones
 function cover() {
   const put = (el, p, r, on) => {
-    const s = stage.seen(...p), d = Math.round(r * 2); el.style.display = on ? '' : 'none';
-    if (on) { el.style.width = el.style.height = d + 'px'; el.style.transform = `translate(${(s[0] - r).toFixed(1)}px,${(s[1] - r).toFixed(1)}px)`; }
+    const s = stage.seen(...p), x = Math.max(0, s[0] - r), wide = Math.floor(Math.min(stage.W, s[0] + r) - x), there = on && wide > 0; el.style.display = there ? '' : 'none';
+    if (there) { el.style.width = wide + 'px'; el.style.height = Math.round(r * 2) + 'px'; el.style.transform = `translate(${x.toFixed(1)}px,${(s[1] - r).toFixed(1)}px)`; }
   };
   put(patch.kite, kite.at, size.kite * 0.74, opened);
   put(patch.yoyo, yoyo.at, size.yoyo * 1.3, opened && drawn <= T.heroEnd + 1);

@@ -1888,6 +1888,10 @@ html { scrollbar-gutter: stable; }
   .has-stage #stRest { --x: 45.5% !important; --y: 82.5% !important; --r: 3deg !important; }
   .has-stage #stCerebra { --x: 36.5% !important; --y: 72% !important; }
 }
+@media (max-width: 760px) and (max-height: 700px) {            /* on short phones these two sat on the name and on the text below it */
+  .has-stage #stCerebra { --y: 63.5% !important; }
+  .has-stage #stCode { --y: 70% !important; }
+}
 /* clear patches over the kite and the yo-yo, to take hold of them */
 .has-stage .toy { position: absolute; left: 0; top: 0; z-index: 5; border-radius: 50%; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 @media (hover: hover) and (pointer: fine) { .has-stage .toy { cursor: grab; } .has-stage .toy.is-held { cursor: grabbing; } }
@@ -1899,3 +1903,4 @@ html { scrollbar-gutter: stable; }
 .has-stage .plug { width: 84px; height: 84px; margin: -42px 0 0 -42px; }
 .has-stage .plug::before, .has-stage .plug::after { opacity: 0; }
 .has-stage .plug__hint { top: calc(100% + .1rem); }
+@media (min-width: 761px) { .has-stage .plug__hint { top: calc(100% + 1.45rem); } }                    /* clear of the yo-yo */
