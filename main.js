@@ -212,7 +212,8 @@
     bandEls.forEach(function (band, bandIdx) {
       var r = band.getBoundingClientRect();
       var top = r.top - mRect.top, h = r.height;
-      var narrow = window.innerWidth <= 1100;
+      // the hero keeps its wide route on a phone held sideways
+      var narrow = window.innerWidth <= 1100 && !(band.id === 'home' && window.innerWidth > window.innerHeight * 1.2);
       var spec = (narrow && band.dataset.threadMobile) || band.dataset.thread || PROJECT_PATTERNS[projIdx++ % 2];
       spec.trim().split(/\s+/).forEach(function (tok) {
         var pt;
@@ -275,6 +276,8 @@
           var p = tok.split(',');
           pt = { x: parseFloat(p[0]) * W, y: top + parseFloat(p[1]) * h, flag: p[2] || '' };
         }
+        // 'o': from here to the next point the thread passes in front of that word's letters
+        if (pt.flag === 'o') { pt.flag = ''; pt.over = (target.closest('[data-wound]') || target).id; }
         var last = pts[pts.length - 1];
         if (last && Math.abs(last.y - pt.y) < 2 && Math.abs(last.x - pt.x) < 2) return; // band seams
         pt.band = bandIdx;
@@ -413,9 +416,19 @@
     $$('.thread-front').forEach(function (n) { n.remove(); });
     // a wound stretch: the thread itself sits behind the letters (so they hide the back passes),
     // and a copy in a layer above them shows only the front passes, with a soft shadow on the letters
+    // stretches flagged 'o' work the same way, without the shadow
+    var overs = {};
+    pts.forEach(function (p, i) {
+      var nx = pts[i + 1];
+      if (!p.over || p.len == null || !nx || nx.len == null) return;
+      var run = [];
+      for (var oi = idxAt(p.len); oi < xs.length && lens[oi] <= nx.len; oi++) run.push({ x: xs[oi], y: ys[oi], len: lens[oi] });
+      (overs[p.over] = overs[p.over] || []).push(run);
+    });
+    Object.keys(overs).forEach(function (id) { wraps.push({ el: id, runs: overs[id] }); });
     wraps.forEach(function (wr, wi) {
       var wel = document.getElementById(wr.el), host = wel && (wel.closest('.band__inner') || wel.parentElement);
-      var wp = pts.filter(function (q) { return q.wrap === wi; });
+      var wp = wr.runs ? [].concat.apply([], wr.runs) : pts.filter(function (q) { return q.wrap === wi; });
       if (!host || wp.length < 2) return;
       var hr = host.getBoundingClientRect();
       if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
@@ -430,8 +443,8 @@
         if (run.length > 1) fmask.appendChild(mk('path', { d: 'M' + run.map(function (q) { return q.x.toFixed(1) + ' ' + q.y.toFixed(1); }).join(' L'), fill: 'none', style: 'stroke:#fff;stroke-width:9px;stroke-linecap:round', 'stroke-width': 9 }));
         run = [];
       };
-      wp.forEach(function (q) { if (q.z > 0.02) run.push(q); else flush(); });
-      flush();
+      if (wr.runs) wr.runs.forEach(function (rn) { run = rn; flush(); });
+      else { wp.forEach(function (q) { if (q.z > 0.02) run.push(q); else flush(); }); flush(); }
       var blur = mk('filter', { id: fid, x: '-10%', y: '-10%', width: '120%', height: '120%' });
       blur.appendChild(mk('feGaussianBlur', { stdDeviation: 2.2 }));
       defs.appendChild(fmask); defs.appendChild(blur); fsvg.appendChild(defs);
@@ -440,13 +453,14 @@
       var wStart = wp[0].len || 0, wEnd = wp[wp.length - 1].len || 0;
       pieces.forEach(function (pc) {
         if (pc.end < wStart || pc.start > wEnd) return;
-        [shade, fg].forEach(function (g) {
+        (wr.runs ? [fg] : [shade, fg]).forEach(function (g) {
           var c = mk('path', { d: pc.el.getAttribute('d'), pathLength: pc.len.toFixed(2) });
           c.style.strokeDasharray = pc.len + ' ' + pc.len; c.style.strokeDashoffset = pc.el.style.strokeDashoffset;
           g.appendChild(c); front.push({ el: c, start: pc.start, len: pc.len });
         });
       });
-      fsvg.appendChild(shade); fsvg.appendChild(fg);
+      if (!wr.runs) fsvg.appendChild(shade);
+      fsvg.appendChild(fg);
       host.appendChild(fsvg);
     });
     // the thread never runs across text: everything it draws sits in one group, masked wherever
@@ -953,39 +967,11 @@
 
   /* ---------- skills ticker lives on the first screen only; the menu slides up once it has scrolled away ---------- */
   var tickerEl = $('.ticker'), headerEl = $('#header');
-  if (tickerEl && headerEl) {
-    var tickerCheck = function () { headerEl.classList.toggle('is-past-ticker', window.scrollY > tickerEl.offsetHeight); };
+  if (headerEl && (tickerEl || document.body.classList.contains('home'))) {
+    var tickerCheck = function () { headerEl.classList.toggle('is-past-ticker', window.scrollY > (tickerEl ? tickerEl.offsetHeight : 24)); };
     window.addEventListener('scroll', tickerCheck, { passive: true }); tickerCheck();
   }
 
-  /* ---------- hero stickers: drag them around (mouse / pen); the thread re-routes on drop ---------- */
-  var stickers = $$('.sticker');
-  if (false) {   // stickers are fixed in place now
-    stickers.forEach(function (st) {
-      st.setAttribute('data-cursor', 'Drag');
-      var sx = 0, sy = 0, ox = 0, oy = 0, drag = false;
-      st.addEventListener('pointerdown', function (e) {
-        if (e.button !== 0) return;
-        e.preventDefault(); drag = true; st.classList.add('is-settled', 'is-dragging'); st.classList.remove('is-dropped');
-        sx = e.clientX; sy = e.clientY;
-        ox = parseFloat(st.style.getPropertyValue('--dx')) || 0; oy = parseFloat(st.style.getPropertyValue('--dy')) || 0;
-        st.setPointerCapture(e.pointerId);
-      });
-      st.addEventListener('pointermove', function (e) {
-        if (!drag) return;
-        st.style.setProperty('--dx', (ox + e.clientX - sx) + 'px');
-        st.style.setProperty('--dy', (oy + e.clientY - sy) + 'px');
-      });
-      var drop = function () {
-        if (!drag) return; drag = false;
-        st.classList.remove('is-dragging'); void st.offsetWidth; st.classList.add('is-dropped');
-        setTimeout(buildThread, 420);   // let the wobble finish, then route the thread through the new spot
-      };
-      st.addEventListener('pointerup', drop); st.addEventListener('pointercancel', drop);
-    });
-  }
-  // after the entrance pop-in, drop the stagger delays so hover / drag feel instant
-  setTimeout(function () { stickers.forEach(function (st) { st.classList.add('is-settled'); }); }, 3200);
 
   /* ---------- project worlds: ink drawings draw themselves in as they scroll into view ---------- */
   (function () {
@@ -1131,7 +1117,6 @@
     window.addEventListener('scroll', fbarCheck, { passive: true }); fbarCheck();
   }
 
-  /* ---------- page start (no loader: the hero blurs in as soon as fonts are ready) ---------- */
   /* ---------- opening signature (pen writes the name, then the curtain lifts) ---------- */
   var loaderDone = false, loaderWaiters = [];
   function afterLoader(fn) { if (loaderDone) fn(); else loaderWaiters.push(fn); }
@@ -1142,55 +1127,66 @@
   (function runLoader() {
     var loader = $('#loader');
     if (!loader) { releaseLoader(); return; }
+    // coming back from a project page, or landing on a section: straight to the page
+    var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    if (reduceMotion || location.hash || (nav && nav.type === 'back_forward')) { loader.hidden = true; releaseLoader(); return; }
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     window.scrollTo(0, 0);
     lockScroll();
-    var sigSvg = $('.loader-signature', loader), pen = $('.loader-pen', loader), paths = $$('path', sigSvg);
-    var power3 = function (t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
-    if (reduceMotion) {
-      paths.forEach(function (p) { p.style.opacity = 1; p.style.strokeWidth = '1.6'; });
-      setTimeout(function () { loader.style.transition = 'opacity .18s'; loader.style.opacity = 0; releaseLoader(); unlockScroll(); setTimeout(function () { loader.hidden = true; }, 220); }, 300);
-      return;
+    var sig = $('.loader-signature', loader), paths = $$('path', sig);
+    // on tall screens the surname goes on its own line, so the hand stays large
+    if (window.innerHeight > window.innerWidth) {
+      sig.setAttribute('viewBox', '280 180 600 790');
+      $('.loader-signature__last', sig).setAttribute('transform', 'translate(-440 410)');
     }
-    // stroke stays a hair-thin 2.2px on screen whatever the signature's scale
-    var vb = sigSvg.viewBox.baseVal, scale = sigSvg.getBoundingClientRect().width / vb.width || 1;
-    var lens = paths.map(function (p) { return p.getTotalLength(); });
-    var kinds = paths.map(function (p) { return p.getAttribute('data-kind') || 'letter'; });
-    var bodyLen = 0; kinds.forEach(function (k, i) { if (k !== 'lead') bodyLen += lens[i]; });
-    // timeline (ms): a beat, the lead-in, then every stroke at one steady pen speed
-    var t = 180, plan = [];
-    paths.forEach(function (p, i) {
-      p.style.strokeWidth = (2.2 / scale).toFixed(3);
-      p.style.strokeDasharray = lens[i] + ' ' + lens[i];
-      p.style.strokeDashoffset = lens[i];
-      if (i > 0) {
-        var a = paths[i - 1].getPointAtLength(lens[i - 1]), b = p.getPointAtLength(0);
-        if (Math.hypot(a.x - b.x, a.y - b.y) > 12) t += 12;          // pen lifts and moves to the next stroke
+    var m = sig.getScreenCTM(), scale = (m && m.a) || 1;
+    // A hand slows down in tight curves and speeds up on long sweeps (speed ~ radius^1/3).
+    // Each stroke gets a time for every few px along it, and the strokes share one clock.
+    var strokes = paths.map(function (p) {
+      var len = p.getTotalLength(), n = Math.max(12, Math.round(len / 5)), q = [], w = [0], i;
+      for (i = 0; i <= n; i++) q.push(p.getPointAtLength(len * i / n));
+      for (i = 1; i <= n; i++) {
+        var a = q[Math.max(0, i - 2)], b = q[i - 1], c = q[Math.min(n, i + 1)];
+        var turn = Math.abs(Math.atan2((b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x), (b.x - a.x) * (c.x - b.x) + (b.y - a.y) * (c.y - b.y)));
+        var sx = m ? b.x * m.a + m.e : 0;
+        // stretches beyond the edges of the screen take no time
+        w.push(w[i - 1] + (m && (sx < -10 || sx > window.innerWidth + 10) && p.parentNode.getAttribute('transform') === null ? 0.001 : 0.5 + Math.min(1.3, Math.pow(turn, 1 / 3) * 1.15)));
       }
-      var dur = kinds[i] === 'lead' ? 350 : 2100 * lens[i] / (bodyLen || 1);
-      plan.push({ p: p, t0: t, dur: dur, len: lens[i] });
-      t += dur;
+      p.style.strokeWidth = ((window.innerWidth > 760 ? 2 : 1.7) / scale).toFixed(3);
+      p.style.strokeDasharray = len + ' ' + (len + 10);
+      p.style.strokeDashoffset = len;
+      return { p: p, len: len, n: n, w: w, cost: w[n], i: 0 };
     });
-    var penOff = t, slideAt = t + 120 + 250, SLIDE = 720, start = null, revealed = false;
+    var WRITE = 2700, LIFT = 26, HOLD = 380, SLIDE = 850;            // ms
+    var cost = strokes.reduce(function (t, s) { return t + s.cost; }, 0), t = 250;
+    strokes.forEach(function (s) { s.t0 = t; s.dur = WRITE * s.cost / cost; t += s.dur + LIFT; });
+    var slideAt = t + HOLD, clock = 0, prev = null, rate = 1, revealed = false;
+    // scrolling, tapping or pressing a key hurries the pen along
+    var hurry = function () { rate = 5; }, inputs = ['wheel', 'pointerdown', 'touchmove', 'keydown'];
+    inputs.forEach(function (n) { window.addEventListener(n, hurry, { passive: true }); });
+    var ease = function (k) { return k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; };
     function frame(now) {
-      if (start === null) start = now;
-      var el = now - start, tip = null;
-      plan.forEach(function (s) {
-        if (el < s.t0) return;
-        var k = Math.min(1, (el - s.t0) / s.dur);
+      if (prev !== null) clock += (now - prev) * (clock < slideAt ? rate : 1);
+      prev = now;
+      strokes.forEach(function (s) {
+        if (s.done || clock < s.t0) return;
+        var at = Math.min(1, (clock - s.t0) / s.dur) * s.cost;
+        while (s.i < s.n - 1 && s.w[s.i + 1] < at) s.i++;
+        var f = Math.min(1, (at - s.w[s.i]) / (s.w[s.i + 1] - s.w[s.i]));
         s.p.style.opacity = 1;
-        s.p.style.strokeDashoffset = (s.len * (1 - k)).toFixed(2);
-        if (k < 1) tip = s.p.getPointAtLength(s.len * k);
+        s.p.style.strokeDashoffset = (s.len * (1 - (s.i + f) / s.n)).toFixed(2);
+        s.done = at >= s.cost;
+        if (s.done) s.p.style.strokeDasharray = 'none';
       });
-      if (pen) {
-        if (tip && el < penOff) { pen.setAttribute('cx', tip.x.toFixed(1)); pen.setAttribute('cy', tip.y.toFixed(1)); pen.style.opacity = 1; }
-        else pen.style.opacity = 0;
-      }
-      if (el >= slideAt) {
-        var e = power3(Math.min(1, (el - slideAt) / SLIDE));
+      if (clock >= slideAt) {
+        var e = ease(Math.min(1, (clock - slideAt) / SLIDE));
         loader.style.transform = 'translate3d(0,' + (-100 * e).toFixed(3) + '%,0)';
-        if (!revealed && e >= 0.6) { revealed = true; releaseLoader(); }
-        if (e >= 1) { loader.hidden = true; return; }
+        if (!revealed && e >= 0.45) { revealed = true; releaseLoader(); }
+        if (e >= 1) {
+          loader.hidden = true;
+          inputs.forEach(function (n) { window.removeEventListener(n, hurry); });
+          return;
+        }
       }
       requestAnimationFrame(frame);
     }
@@ -1227,9 +1223,11 @@
   var booted = false;
   function boot() {
     if (booted) return; booted = true;
-    if (!reduceMotion) { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; window.scrollTo(0, 0); lockScroll(); introInput(true); setTimeout(function () { if (!heroDrawn) endIntro(); }, 7000); }
+    if (!reduceMotion) { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; window.scrollTo(0, 0); lockScroll(); introInput(true); }
     retone(); fitNames(); buildThread(); collectFloaters(); drawParallax();
     afterLoader(function () {
+      introBoost = 0;                                            // scrolls made during the signature don't rush the thread
+      if (!reduceMotion) setTimeout(function () { if (!heroDrawn) endIntro(); }, 7000);
       requestAnimationFrame(function () { root.classList.add('is-loaded');
         // the hero's small print sits below the reveal margin on short screens; show it with the headline
         $$('.hero .reveal').forEach(function (el, i) { setTimeout(function () { el.classList.add('is-in'); }, 700 + i * 120); }); setTimeout(buildThread, 1500); setTimeout(function () { introThread(); drawSkillmap(); drawFigures(); }, 1100); });

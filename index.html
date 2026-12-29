@@ -81,7 +81,7 @@
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="preload" href="assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/ibm-plex-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=3fe53b28">
+  <link rel="stylesheet" href="style.css?v=eb77dd58">
   <script>
     (function () {
       var d = document.documentElement;
@@ -90,13 +90,17 @@
     })();
   </script>
 </head>
-<body>
+<body class="home">
+  <!-- opening: a pen signs the name, then the sheet lifts off the hero -->
+  <div class="site-loader" id="loader" aria-hidden="true">
+    <svg class="loader-signature" viewBox="0 0 1440 810" preserveAspectRatio="xMidYMid meet" focusable="false">
+      <g><path data-kind="lead" d="M-700.0 452.0C-562.3 462.7 -424.7 473.5 -300.0 480.0C-203.8 485.0 -115.4 487.6 -40.0 478.0C15.4 471.0 63.8 457.4 110.0 436.0C156.8 414.3 201.4 384.5 250.0 360.0C300.6 334.5 355.5 314.8 410.0 301.0C456.3 289.3 502.3 281.9 540.0 296.0C565.8 305.7 587.8 325.4 588.0 346.0C588.2 369.5 560.0 394.1 532.0 412.0C501.2 431.7 470.6 443.3 438.0 450.0C419.3 453.9 400.0 456.1 398.0 449.0C396.6 444.3 402.8 435.5 410.0 433.0C420.3 429.4 432.7 438.5 442.0 450.0C454.7 465.7 461.7 485.8 474.0 502.0C484.6 515.9 499.1 527.0 514.0 528.0C528.5 529.0 543.4 520.6 556.0 510.0C569.9 498.4 580.9 484.2 592.0 470.0"/><path d="M622.0 214.0C598.7 246.3 575.4 278.6 550.0 314.0C519.9 356.0 487.0 402.5 456.0 448.0C427.0 490.6 399.7 532.4 378.0 572.0C361.6 602.0 348.4 630.8 332.0 652.0C324.4 661.8 316.1 670.0 312.0 668.0C307.1 665.6 308.2 648.9 313.0 634.0C320.8 610.1 338.4 590.9 358.0 574.0C378.6 556.3 401.3 541.1 424.0 526.0"/><path d="M625.6 424.0C615.3 428.0 605.1 432.0 593.9 440.0C583.5 447.4 572.4 458.2 574.0 464.0C574.9 467.1 579.4 468.8 584.1 468.5C593.5 467.9 603.6 459.8 613.5 450.0C621.7 441.8 629.9 432.5 626.9 428.0C625.1 425.4 619.5 424.4 616.3 427.0C613.1 429.5 612.3 435.4 614.6 437.0C618.2 439.6 629.6 431.7 636.0 433.0C640.7 434.0 642.5 440.0 646.0 441.4C654.7 445.1 673.5 419.5 690.9 398.9C710.4 376.0 728.1 359.5 738.5 341.4C742.9 333.6 746.0 325.5 744.3 323.9C742.1 321.9 731.7 331.1 721.4 341.4C701.3 361.7 681.8 386.1 663.7 408.9C647.0 429.9 631.3 449.4 615.7 468.9C624.4 460.4 633.1 451.8 644.6 441.4C655.3 431.7 668.5 420.4 675.3 422.9C678.6 424.2 680.4 428.7 679.3 432.9C677.1 440.8 664.9 447.8 660.5 456.4C657.8 461.5 657.9 467.2 659.7 468.9C662.4 471.4 668.7 465.9 680.6 459.9C706.6 446.9 759.1 432.1 757.5 425.5C757.0 423.2 749.5 421.8 742.7 422.5C731.0 423.7 721.1 430.7 709.9 440.0C700.1 448.1 689.4 458.0 691.1 462.5C692.1 465.2 697.4 466.0 702.8 465.0C713.4 463.0 724.6 453.6 734.6 445.0C744.4 436.6 753.1 429.1 761.9 421.5C752.9 430.3 743.9 439.2 736.6 450.0C731.8 457.0 727.8 464.8 729.7 467.0C731.7 469.4 740.8 465.0 749.4 459.5C765.3 449.3 779.6 435.2 793.8 421.0C787.1 428.5 780.4 436.0 773.6 443.5C766.9 451.0 760.2 458.5 753.4 466.0C762.7 456.8 772.0 447.6 784.1 437.0C794.8 427.7 807.6 417.4 813.8 420.0C816.8 421.4 818.2 425.8 817.0 430.0C814.7 437.9 802.9 444.9 798.2 453.5C795.4 458.7 795.2 464.4 797.5 466.0C800.7 468.4 809.3 462.5 818.3 457.0C833.9 447.6 851.1 439.3 868.3 431.0"/></g>
+      <g class="loader-signature__last"><path d="M1040.0 232.0C1052.9 221.5 1065.7 211.1 1072.0 196.0C1077.6 182.5 1078.0 165.3 1070.0 156.0C1062.0 146.7 1045.6 145.4 1030.0 150.0C1004.9 157.5 981.9 180.5 960.0 206.0C933.0 237.6 907.6 273.1 886.0 310.0C866.3 343.7 849.6 378.6 846.0 412.0C843.7 433.2 846.7 453.8 858.0 462.0C867.5 468.8 882.7 467.0 896.0 462.0C911.1 456.4 923.5 446.7 936.0 437.0"/><path d="M935.9 436.7C949.4 424.2 963.0 411.8 977.2 397.6C992.4 382.6 1008.3 365.6 1017.5 349.3C1021.7 341.9 1024.5 334.5 1022.9 333.2C1020.8 331.5 1011.2 340.0 1001.8 349.3C984.3 366.8 967.9 387.1 952.1 406.8C937.0 425.6 922.5 443.8 908.0 462.0C916.0 454.1 924.0 446.2 934.6 436.7C944.5 427.7 956.6 417.3 962.8 419.7C965.9 420.8 967.5 425.0 966.5 428.9C964.5 436.1 953.3 442.6 949.2 450.5C946.7 455.2 946.8 460.4 948.5 462.0C950.9 464.3 956.8 459.2 967.7 453.7C991.6 441.7 1039.9 428.0 1038.5 421.9C1038.0 419.7 1031.1 418.5 1024.9 419.2C1014.1 420.2 1005.0 426.7 994.7 435.3C985.7 442.7 975.8 451.8 977.4 456.0C978.3 458.4 983.2 459.2 988.1 458.3C997.9 456.4 1008.1 447.8 1017.4 439.9C1026.4 432.2 1034.5 425.2 1042.5 418.2C1034.2 426.4 1026.0 434.5 1019.2 444.5C1014.8 450.9 1011.1 458.1 1012.9 460.1C1014.8 462.3 1023.2 458.3 1031.0 453.2C1045.4 443.9 1058.0 430.8 1070.6 417.7C1061.8 425.3 1052.9 433.0 1046.6 443.0C1042.6 449.3 1039.6 456.7 1041.6 458.6C1044.2 461.3 1055.6 454.5 1065.4 447.6C1079.2 437.9 1089.9 427.8 1100.6 417.7C1091.9 426.4 1083.3 435.1 1077.6 445.3C1074.3 451.2 1072.1 457.5 1073.9 459.1C1076.2 461.1 1085.0 455.5 1093.1 450.8C1104.5 444.2 1114.7 439.3 1124.6 432.4C1137.6 423.3 1150.0 410.7 1166.0 393.3C1190.3 366.7 1223.0 328.8 1236.9 303.6C1241.4 295.5 1243.9 288.8 1242.3 287.5C1240.3 285.8 1231.2 293.5 1221.3 303.6C1195.8 329.5 1165.0 371.3 1140.9 402.5C1124.0 424.4 1110.4 441.0 1096.8 457.7C1104.8 449.8 1112.8 441.9 1123.3 432.4C1133.2 423.4 1145.4 413.0 1151.6 415.3C1154.6 416.5 1156.3 420.6 1155.3 424.5C1153.3 431.8 1142.1 438.2 1137.9 446.2C1135.5 450.9 1135.6 456.1 1137.3 457.7C1139.7 459.9 1145.6 454.8 1156.5 449.4C1180.4 437.4 1228.7 423.7 1227.3 417.6C1226.7 415.4 1219.9 414.2 1213.6 414.8C1202.9 415.9 1193.8 422.3 1183.4 430.9C1174.5 438.4 1164.5 447.4 1166.2 451.6C1167.1 454.1 1171.9 454.9 1176.9 453.9C1186.7 452.1 1196.9 443.4 1206.2 435.5C1215.2 427.8 1223.2 420.9 1231.3 413.9C1223.0 422.0 1214.7 430.1 1208.0 440.1C1203.6 446.6 1199.9 453.8 1201.6 455.8C1203.5 457.9 1211.9 453.9 1219.8 448.9C1234.4 439.5 1247.5 426.4 1260.7 413.4C1254.5 420.3 1248.3 427.2 1242.1 434.1C1235.9 441.0 1229.7 447.9 1223.5 454.8C1232.1 446.3 1240.6 437.8 1251.7 428.1C1261.5 419.5 1273.3 410.0 1279.0 412.4C1281.8 413.6 1283.1 417.8 1282.0 421.6C1279.8 428.9 1268.9 435.2 1264.7 443.3C1262.1 448.0 1262.0 453.4 1264.0 454.8C1266.9 456.7 1274.4 450.6 1283.2 446.5C1299.8 438.7 1321.0 438.2 1343.2 436.5C1375.0 433.9 1408.9 428.7 1453.2 424.5C1538.5 416.3 1662.3 412.0 1783.2 412.5C1918.9 413.0 2051.0 419.8 2183.2 426.5"/></g>
+    </svg>
+  </div>
   <a class="skip" href="#projects">Skip to projects</a>
 
   
-  <div class="ticker" aria-label="Skills">
-    <div class="ticker__track mono"><div class="ticker__run"><span>Python</span><i>✦</i><span>FastAPI</span><i>✦</i><span>REST APIs</span><i>✦</i><span>Kafka</span><i>✦</i><span>PostgreSQL</span><i>✦</i><span>MongoDB</span><i>✦</i><span>MySQL</span><i>✦</i><span>RAG</span><i>✦</i><span>LangGraph</span><i>✦</i><span>LLMs</span><i>✦</i><span>OCR</span><i>✦</i><span>vLLM</span><i>✦</i><span>Docker</span><i>✦</i><span>Git</span><i>✦</i><span>Data pipelines</span><i>✦</i><span>Pandas</span><i>✦</i></div><div class="ticker__run" aria-hidden="true"><span>Python</span><i>✦</i><span>FastAPI</span><i>✦</i><span>REST APIs</span><i>✦</i><span>Kafka</span><i>✦</i><span>PostgreSQL</span><i>✦</i><span>MongoDB</span><i>✦</i><span>MySQL</span><i>✦</i><span>RAG</span><i>✦</i><span>LangGraph</span><i>✦</i><span>LLMs</span><i>✦</i><span>OCR</span><i>✦</i><span>vLLM</span><i>✦</i><span>Docker</span><i>✦</i><span>Git</span><i>✦</i><span>Data pipelines</span><i>✦</i><span>Pandas</span><i>✦</i></div></div>
-  </div>
   <header class="site-header" id="header">
     <a class="wordmark" href="#top" aria-label="Rohan Chauhan, back to top">RC</a>
     <nav class="nav" id="nav" aria-label="Sections">
@@ -116,20 +120,12 @@
     <svg class="thread" id="thread" aria-hidden="true" focusable="false"></svg>
 
     <!-- HERO -->
-    <section class="band tone-ink hero hero--stickers" id="home" data-thread="0.03,0.08,n a:stLlm:0.1,0.62 a:stLlm:0.6,0.95 a:heroTitle:0.5,0.16 a:heroTitle:0.34,0.5 a:heroTitle:0.13,0.74 a:heroTitle:0.36,1.03 a:heroTitle:0.62,0.62 a:heroTitle:0.8,0.86 a:stCerebra:0.2,0.55 a:stBadge:0.04,0.4 a:stBadge:0.98,0.8 0.93,1" data-thread-mobile="0.04,0.06,n a:stLlm:0.06,0.6 a:stRest:0.9,0.4 a:stCerebra:0.2,0.4 a:stBadge:0.1,0.5 0.86,1">
+    <section class="band tone-ink hero hero--signed" id="home" data-thread="0.052,0.125,n a:heroL1:0.10,0.24 a:heroL1:0.186,0.36,o a:heroL1:0.405,0.55 a:heroL1:0.604,0.44,o a:heroL1:0.80,0.42 a:heroL1:1.08,0.24 a:heroL1:1.32,0.20 a:heroL1:1.46,0.56 a:heroL1:1.30,0.93 a:heroL2:0.70,-0.005,o a:heroL2:0.30,0.01,o a:heroL2:0.06,0.10,o a:heroL2:-0.012,0.45 a:heroL2:0.142,0.71,o a:heroL2:0.283,0.62 a:heroL2:0.433,0.50,o a:heroL2:0.574,0.60 a:heroL2:0.715,0.72,o a:heroL2:0.868,0.60 a:heroL2:0.965,0.74 a:heroL2:0.90,1.12 0.765,0.86 0.79,1" data-thread-mobile="0.09,0.10,n a:heroL1:0.30,-1.3 a:heroL1:0.95,-0.75 a:heroL1:1.16,0.0 a:heroL1:0.80,0.45,o a:heroL1:0.604,0.52 a:heroL1:0.405,0.50,o a:heroL1:0.186,0.60 a:heroL1:0.04,0.80 a:heroL2:-0.03,0.3 a:heroL2:0.142,0.71,o a:heroL2:0.283,0.60 a:heroL2:0.433,0.54,o a:heroL2:0.574,0.60 a:heroL2:0.715,0.62,o a:heroL2:0.868,0.52 a:heroL2:0.96,1.1 0.86,0.68 0.945,0.78 0.95,0.92 0.86,1">
       <div class="band__inner">
         <h1 class="hero__title display" id="heroTitle" aria-label="Rohan Chauhan" data-wound>
           <span class="line"><span id="heroL1">Rohan</span></span>
           <span class="line hero__indent"><span id="heroL2">Chauhan</span></span>
         </h1>
-        <div class="stickers" aria-hidden="true">
-          <div class="sticker sticker--pill sticker--signal" id="stLlm" style="--x:44%;--y:17%;--r:-9deg">sudo make me a coffee</div>
-          <div class="sticker sticker--card sticker--ivory" id="stRest" style="--x:64%;--y:29%;--r:6deg">It's not a bug, it's a feature</div>
-          <div class="sticker sticker--outline mono" id="stCerebra" style="--x:40%;--y:74%;--r:-4deg">Temperature: 0 · Hallucinations: 0</div>
-          <div class="sticker sticker--code sticker--ivory mono" id="stCode" style="--x:10%;--y:66%;--r:4deg">There's no place<br>like 127.0.0.1</div>
-          <div class="sticker sticker--badge sticker--signal" id="stBadge" style="--x:84%;--y:57%;--r:-14deg"><span>Open<br>to<br>work!</span></div>
-          <svg class="sticker sticker--star" id="stStar" style="--x:70%;--y:10%;--r:0deg" viewBox="0 0 100 100"><path d="M50 0 L58 38 L100 50 L58 62 L50 100 L42 62 L0 50 L42 38 Z"/></svg>
-        </div>
         <div class="hero__foot">
           <p class="hero__lede mono reveal">Backend &amp; AI engineer at Moglix. I build the engine room: APIs, pipelines and LLM systems in production.</p>
           <a class="hero__hint mono reveal" href="#intro">Scroll to follow the thread <span aria-hidden="true">↓</span></a>
@@ -500,6 +496,6 @@
   </main>
 
   <script src="assets/lenis.min.js" defer></script>
-  <script src="main.js?v=b5018b7d" defer></script>
+  <script src="main.js?v=e12bb7a1" defer></script>
 </body>
 </html>
