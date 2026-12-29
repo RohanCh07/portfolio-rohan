@@ -1117,7 +1117,7 @@
     window.addEventListener('scroll', fbarCheck, { passive: true }); fbarCheck();
   }
 
-  /* ---------- opening signature (pen writes the name, then the curtain lifts) ---------- */
+  /* ---------- opening: one thread becomes hundreds, and they weave the name ---------- */
   var loaderDone = false, loaderWaiters = [];
   function afterLoader(fn) { if (loaderDone) fn(); else loaderWaiters.push(fn); }
   function releaseLoader() { if (loaderDone) return; loaderDone = true; loaderWaiters.splice(0).forEach(function (f) { f(); }); }
@@ -1125,68 +1125,174 @@
   function lockScroll() { scrollLocked = true; root.classList.add('is-locked'); if (lenis) lenis.stop(); }
   function unlockScroll() { if (!scrollLocked) return; scrollLocked = false; root.classList.remove('is-locked'); if (lenis) lenis.start(); setTimeout(function () { if (T) buildThread(); }, 60); }
   (function runLoader() {
-    var loader = $('#loader');
+    var loader = $('#loader'), title = $('#heroTitle');
     if (!loader) { releaseLoader(); return; }
+    var cv = $('canvas', loader), g = cv && cv.getContext && cv.getContext('2d');
     // coming back from a project page, or landing on a section: straight to the page
     var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
-    if (reduceMotion || location.hash || (nav && nav.type === 'back_forward')) { loader.hidden = true; releaseLoader(); return; }
+    if (!g || !title || reduceMotion || location.hash || (nav && nav.type === 'back_forward')) { loader.hidden = true; releaseLoader(); return; }
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     window.scrollTo(0, 0);
     lockScroll();
-    var sig = $('.loader-signature', loader), paths = $$('path', sig);
-    // on tall screens the surname goes on its own line, so the hand stays large
-    if (window.innerHeight > window.innerWidth) {
-      sig.setAttribute('viewBox', '165 190 710 700');
-      $('.loader-signature__last', sig).setAttribute('transform', 'translate(-400 375)');
-    }
-    var m = sig.getScreenCTM(), scale = (m && m.a) || 1;
-    // A hand slows down in tight curves and speeds up on long sweeps (speed ~ radius^1/3).
-    // Each stroke gets a time for every few px along it, and the strokes share one clock.
-    var strokes = paths.map(function (p) {
-      var len = p.getTotalLength(), n = Math.max(12, Math.round(len / 5)), q = [], w = [0], i;
-      for (i = 0; i <= n; i++) q.push(p.getPointAtLength(len * i / n));
-      for (i = 1; i <= n; i++) {
-        var a = q[Math.max(0, i - 2)], b = q[i - 1], c = q[Math.min(n, i + 1)];
-        var turn = Math.abs(Math.atan2((b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x), (b.x - a.x) * (c.x - b.x) + (b.y - a.y) * (c.y - b.y)));
-        var sx = m ? b.x * m.a + m.e : 0;
-        // stretches beyond the edges of the screen take no time
-        w.push(w[i - 1] + (m && (sx < -10 || sx > window.innerWidth + 10) && p.parentNode.getAttribute('transform') === null ? 0.001 : 0.5 + Math.min(1.3, Math.pow(turn, 1 / 3) * 1.15)));
-      }
-      p.style.strokeWidth = ((window.innerWidth > 760 ? 2.2 : 1.7) / scale).toFixed(3);
-      p.style.strokeDasharray = len + ' ' + (len + 10);
-      p.style.strokeDashoffset = len;
-      return { p: p, len: len, n: n, w: w, cost: w[n], i: 0 };
-    });
-    var WRITE = 2700, LIFT = 26, HOLD = 380, SLIDE = 850;            // ms
-    var cost = strokes.reduce(function (t, s) { return t + s.cost; }, 0), t = 250;
-    strokes.forEach(function (s) { s.t0 = t; s.dur = WRITE * s.cost / cost; t += s.dur + LIFT; });
-    var slideAt = t + HOLD, clock = 0, prev = null, rate = 1, revealed = false;
-    // scrolling, tapping or pressing a key hurries the pen along
-    var hurry = function () { rate = 5; }, inputs = ['wheel', 'pointerdown', 'touchmove', 'keydown'];
-    inputs.forEach(function (n) { window.addEventListener(n, hurry, { passive: true }); });
-    var ease = function (k) { return k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; };
-    function frame(now) {
-      if (prev !== null) clock += (now - prev) * (clock < slideAt ? rate : 1);
-      prev = now;
-      strokes.forEach(function (s) {
-        if (s.done || clock < s.t0) return;
-        var at = Math.min(1, (clock - s.t0) / s.dur) * s.cost;
-        while (s.i < s.n - 1 && s.w[s.i + 1] < at) s.i++;
-        var f = Math.min(1, (at - s.w[s.i]) / (s.w[s.i + 1] - s.w[s.i]));
-        s.p.style.opacity = 1;
-        s.p.style.strokeDashoffset = (s.len * (1 - (s.i + f) / s.n)).toFixed(2);
-        s.done = at >= s.cost;
-        if (s.done) s.p.style.strokeDasharray = 'none';
-      });
-      if (clock >= slideAt) {
-        var e = ease(Math.min(1, (clock - slideAt) / SLIDE));
-        loader.style.transform = 'translate3d(0,' + (-100 * e).toFixed(3) + '%,0)';
-        if (!revealed && e >= 0.45) { revealed = true; releaseLoader(); }
-        if (e >= 1) {
-          loader.hidden = true;
-          inputs.forEach(function (n) { window.removeEventListener(n, hurry); });
-          return;
+    root.classList.add('is-weaving');                              // the real name waits, unblurred and in place
+
+    var W = 0, H = 0, D = 1, gap = 6, rows = [], STEP = 3, cols = 0, mask = null, relief = null, glyphs = null;
+    var SIG = getComputedStyle(root).getPropertyValue('--signal').trim() || '#ff3c14', IVORY = '#F1EEE6';
+    var clamp = function (v) { return v < 0 ? 0 : v > 1 ? 1 : v; };
+    var span = function (t, a, b) { return clamp((t - a) / (b - a)); };
+    var smooth = function (k) { return k * k * (3 - 2 * k); };
+    var inOut = function (k) { return k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; };
+    var out = function (k) { return 1 - Math.pow(1 - k, 4); };
+
+    // Read the headline's letters where they really sit, and keep two maps of them on the thread grid:
+    // the letter shapes, and a blurred copy used to lift the threads where they run over a letter.
+    function measure() {
+      W = loader.clientWidth; H = loader.clientHeight; D = Math.min(2, window.devicePixelRatio || 1);
+      cv.width = W * D; cv.height = H * D;
+      var cs = getComputedStyle(title), fs = parseFloat(cs.fontSize);
+      gap = Math.max(2.4, fs / 40); cols = Math.ceil(W / STEP) + 1;
+      var n = Math.ceil(H / gap), mid = Math.round(n / 2);
+      rows = [];
+      for (var i = 0; i <= n; i++) rows.push({ y: (i - mid) * gap + H / 2, far: Math.abs(i - mid) / mid, r: Math.abs(Math.sin(i * 91.7) * 43758.5) % 1, main: i === mid });
+      rows.forEach(function (r) { r.hot = !r.main && r.r > 1 - 9 / n; });   // a handful of the signal colour, whatever the size
+      var c = document.createElement('canvas'); c.width = W; c.height = H;
+      var x = c.getContext('2d', { willReadFrequently: true });
+      x.font = cs.fontWeight + ' ' + fs + 'px ' + cs.fontFamily; x.fillStyle = '#fff'; x.textBaseline = 'alphabetic';
+      var asc = x.measureText('H').fontBoundingBoxAscent || fs * 0.88, rg = document.createRange(), lr = loader.getBoundingClientRect();
+      glyphs = { font: x.font, list: [] };
+      $$('.line > span', title).forEach(function (sp) {
+        var tn = sp.firstChild;
+        for (var j = 0; j < tn.length; j++) {
+          rg.setStart(tn, j); rg.setEnd(tn, j + 1);
+          var b = rg.getBoundingClientRect(), ch = tn.data[j].toUpperCase();
+          glyphs.list.push({ ch: ch, x: b.left - lr.left, y: b.top - lr.top + asc });
+          x.fillText(ch, b.left - lr.left, b.top - lr.top + asc);
         }
+      });
+      var a = x.getImageData(0, 0, W, H).data;
+      mask = new Uint8Array(W * H);
+      for (var p = 0; p < mask.length; p++) mask[p] = a[p * 4 + 3];
+      var s = 8, sc = document.createElement('canvas'); sc.width = Math.ceil(W / s); sc.height = Math.ceil(H / s);
+      var sx = sc.getContext('2d', { willReadFrequently: true });
+      sx.drawImage(c, 0, 0, sc.width, sc.height);
+      var d2 = sx.getImageData(0, 0, sc.width, sc.height).data, sw = sc.width, sh = sc.height, f = new Float32Array(sw * sh), q;
+      for (q = 0; q < f.length; q++) f[q] = d2[q * 4 + 3] / 255;
+      for (var pass = 0; pass < 2; pass++) {
+        var o = new Float32Array(f.length);
+        for (var yy = 1; yy < sh - 1; yy++) for (var xx = 1; xx < sw - 1; xx++) {
+          var v = 0; for (var dy = -1; dy < 2; dy++) for (var dx = -1; dx < 2; dx++) v += f[(yy + dy) * sw + xx + dx];
+          o[yy * sw + xx] = v / 9;
+        }
+        f = o;
+      }
+      relief = function (px, py) {
+        var fx = px / s - 0.5, fy = py / s - 0.5, x0 = Math.floor(fx), y0 = Math.floor(fy);
+        if (x0 < 0 || y0 < 0 || x0 >= sw - 1 || y0 >= sh - 1) return 0;
+        var u = fx - x0, w = fy - y0, k = y0 * sw + x0;
+        return (f[k] * (1 - u) + f[k + 1] * u) * (1 - w) + (f[k + sw] * (1 - u) + f[k + sw + 1] * u) * w;
+      };
+    }
+
+    // One frame of the opening at time t (seconds):
+    // 0    a single thread is drawn across the dark and plucked like a string
+    // 0.6  it splits into hundreds, which billow like cloth in wind
+    // 1.5  a wave runs across and the threads swell and rise wherever they cross a letter
+    // 3.0  the loose threads are pulled away and the woven name turns solid
+    var END = 3.95;
+    function draw(t) {
+      g.setTransform(D, 0, 0, D, 0, 0);
+      g.clearRect(0, 0, W, H);
+      var small = Math.min(1, W / 1100);
+      var head = inOut(span(t, 0.1, 0.62)) * (W + 40);
+      var wind = smooth(span(t, 0.6, 1.3)) * (1 - 0.93 * smooth(span(t, 1.7, 2.9)));
+      var front = -0.35 * W + 1.75 * W * smooth(span(t, 1.35, 2.75));
+      var clean = smooth(span(t, 2.98, 3.24)), solid = inOut(span(t, 2.7, 3.35)), lift = gap * 2.7 * (1 - solid);
+      var pluck = Math.exp(-Math.max(0, t - 0.5) * 7) * span(t, 0.3, 0.5) * 26;
+      var ys = new Float32Array(cols), th = new Float32Array(cols);
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        if (!r.main && t < 0.6) continue;
+        var open = r.main ? 1 : out(span(t, 0.6 + r.far * 0.12, 1.35 + r.far * 0.25));
+        var base = H / 2 + (r.y - H / 2) * open, any = false, c, x;
+        // loose thread leaves to the right, the odd ones a little later
+        var gone = inOut(span(t, 2.7 + r.r * 0.3 + (r.main ? 0.25 : 0), 3.25 + r.r * 0.3 + (r.main ? 0.25 : 0))) * (W + 60);
+        for (c = 0; c < cols; c++) {
+          x = c * STEP;
+          var nx = x / W * 1440 * Math.max(0.55, small), ny = r.y / H * 810;
+          var a1 = Math.sin(nx * 0.0042 + ny * 0.009 - t * 2.3), a2 = Math.sin(nx * 0.0093 - ny * 0.017 - t * 3.4 + a1 * 1.2);
+          var y = base + (a1 * 46 + a2 * 24) * wind * open * Math.max(0.6, small);
+          if (r.main) y += Math.sin(x / W * Math.PI * 3) * Math.sin(t * 62) * pluck * Math.sin(Math.PI * clamp(x / W));
+          var m = 0;
+          if (mask && t > 1.35) {
+            var k = smooth(clamp((front - x) / (W * 0.33)));
+            if (k > 0) {
+              var iy = Math.round(y), hit = iy >= 0 && iy < H && x < W ? mask[iy * W + x] / 255 : 0;
+              m = hit * k;
+              // where the wave is passing the threads ride up and settle again
+              y -= relief(x, y) * lift * k + Math.sin(k * Math.PI) * gap * 1.6;
+            }
+          }
+          ys[c] = y; th[c] = m; if (m > 0.02) any = true;
+        }
+        // the thread itself
+        var from = gone, to = r.main ? head : W + 10;
+        if (from < to) {
+          g.beginPath();
+          var c0 = Math.min(cols - 1, Math.floor(from / STEP)), c1 = Math.min(cols - 1, Math.ceil(to / STEP));
+          for (c = c0; c <= c1; c++) { if (c === c0) g.moveTo(c * STEP, ys[c]); else g.lineTo(c * STEP, ys[c]); }
+          g.lineWidth = r.main ? 2.2 : r.hot ? 1.3 : 0.8;
+          g.strokeStyle = r.main || r.hot ? SIG : IVORY;
+          var shimmer = 0.5 + 0.5 * Math.sin(r.y * 0.022 - t * 4);
+          g.globalAlpha = r.main ? 1 : r.hot ? 0.85 * open : (0.16 + 0.3 * shimmer) * open;
+          g.stroke();
+        }
+        // where it crosses a letter it swells
+        if (any && clean < 1) {
+          var full = (gap * ((gap < 4 ? 0.5 : 0.36) + 0.8 * solid)) / 2;
+          g.fillStyle = IVORY; g.globalAlpha = 1 - clean; g.beginPath();
+          for (c = 0; c < cols; c++) {
+            if (th[c] <= 0.02) continue;
+            var s0 = c; while (c < cols && th[c] > 0.02) c++;
+            for (var u = s0; u < c; u++) { var px = u * STEP, h2 = full * th[u]; if (u === s0) g.moveTo(px, ys[u] - h2); else g.lineTo(px, ys[u] - h2); }
+            for (u = c - 1; u >= s0; u--) g.lineTo(u * STEP, ys[u] + full * th[u]);
+            g.closePath();
+          }
+          g.fill();
+        }
+      }
+      // the clean letters take over from the threads
+      if (clean > 0 && glyphs) {
+        g.globalAlpha = clean; g.fillStyle = IVORY; g.font = glyphs.font; g.textBaseline = 'alphabetic';
+        glyphs.list.forEach(function (q) { g.fillText(q.ch, q.x, q.y); });
+      }
+      g.globalAlpha = 1;
+    }
+
+    W = loader.clientWidth; H = loader.clientHeight;
+    var ready = false, clock = 0, prev = null, rate = 1, revealed = false, waited = 0, slow = 0;
+    var prepare = function () { if (!ready) { measure(); ready = true; } };
+    measure(); mask = null;                                          // sizes now, letters once the font is in
+    if (document.fonts && document.fonts.load) document.fonts.load('800 100px "Archivo"').then(prepare, prepare); else prepare();
+    // scrolling, tapping or pressing a key hurries it along
+    var hurry = function () { rate = 3; }, inputs = ['wheel', 'pointerdown', 'touchmove', 'keydown'];
+    inputs.forEach(function (n) { window.addEventListener(n, hurry, { passive: true }); });
+    var resized = function () { if (ready) measure(); };
+    window.addEventListener('resize', resized);
+    function frame(now) {
+      var dt = prev === null ? 0 : Math.min(80, now - prev) / 1000 * rate;
+      prev = now;
+      if (!ready && clock + dt > 1.3) { waited += dt; if (waited > 2) prepare(); } else clock += dt;
+      var t0 = performance.now();
+      draw(Math.min(clock, END));
+      // slower machines get coarser threads rather than dropped frames
+      slow = performance.now() - t0 > 11 ? slow + 1 : 0;
+      if (slow > 4 && STEP < 7) { STEP = 7; cols = Math.ceil(W / STEP) + 1; }
+      if (!revealed && clock >= 3.45) { revealed = true; root.classList.add('is-woven'); releaseLoader(); loader.classList.add('is-leaving'); }
+      if (clock >= END) {
+        loader.hidden = true;
+        inputs.forEach(function (n) { window.removeEventListener(n, hurry); });
+        window.removeEventListener('resize', resized);
+        return;
       }
       requestAnimationFrame(frame);
     }
