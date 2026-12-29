@@ -81,7 +81,7 @@
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="preload" href="assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/ibm-plex-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=54ada86c">
+  <link rel="stylesheet" href="style.css?v=0c704322">
   <script>
     (function () {
       var d = document.documentElement;
@@ -91,8 +91,6 @@
   </script>
 </head>
 <body class="home">
-  <!-- opening: the name crashes in on orange, then snaps into place (see main.js) -->
-  <div class="site-loader" id="loader" aria-hidden="true"><canvas></canvas></div>
   <a class="skip" href="#projects">Skip to projects</a>
 
   
@@ -115,7 +113,7 @@
     <svg class="thread" id="thread" aria-hidden="true" focusable="false"></svg>
 
     <!-- HERO -->
-    <section class="band tone-ink hero hero--signed" id="home" data-thread="0.052,0.125,n a:heroL1:0.10,0.24 a:heroL1:0.206,0.36,o a:heroL1:0.419,0.55 a:heroL1:0.609,0.44,o a:heroL1:0.812,0.42 a:heroL1:1.08,0.24 a:heroL1:1.32,0.20 a:heroL1:1.46,0.56 a:heroL1:1.30,0.93 a:heroL2:0.70,-0.005,o a:heroL2:0.30,0.01,o a:heroL2:0.06,0.10,o a:heroL2:-0.012,0.45 a:heroL2:0.1535,0.71,o a:heroL2:0.297,0.62 a:heroL2:0.433,0.50,o a:heroL2:0.577,0.60 a:heroL2:0.727,0.72,o a:heroL2:0.858,0.60 a:heroL2:0.965,0.74 a:heroL2:0.90,1.12 0.765,0.86 0.79,1" data-thread-mobile="0.09,0.10,n a:heroL1:0.30,-1.3 a:heroL1:0.95,-0.75 a:heroL1:1.16,0.0 a:heroL1:0.812,0.45,o a:heroL1:0.609,0.52 a:heroL1:0.419,0.50,o a:heroL1:0.206,0.60 a:heroL1:0.04,0.80 a:heroL2:-0.03,0.3 a:heroL2:0.1535,0.71,o a:heroL2:0.297,0.60 a:heroL2:0.433,0.54,o a:heroL2:0.577,0.60 a:heroL2:0.727,0.62,o a:heroL2:0.858,0.52 a:heroL2:0.96,1.1 0.86,0.68 0.945,0.78 0.95,0.92 0.86,1">
+    <section class="band tone-ink hero hero--signed" id="home" data-thread="a:lineEnd:0.5,0.5 0.985,0.80 0.93,0.955 0.86,1">
       <div class="band__inner">
         <h1 class="hero__title display" id="heroTitle" aria-label="Rohan Chauhan" data-wound>
           <span class="line"><span id="heroL1">Rohan</span></span>
@@ -126,13 +124,10 @@
           <a class="hero__hint mono reveal" href="#intro">Scroll to follow the thread <span aria-hidden="true">↓</span></a>
         </div>
       </div>
-      <div class="stickers" id="heroStickers" aria-hidden="true">
-        <div data-x="0.74" data-r="-0.3" class="sticker sticker--pill sticker--signal" data-pill="1">sudo make me a coffee</div>
-        <div data-x="0.86" data-r="0.25" class="sticker sticker--card sticker--ivory">It's not a bug, it's a feature</div>
-        <div data-x="0.5" data-r="0.1" class="sticker sticker--outline mono" data-pill="1">Temperature: 0 · Hallucinations: 0</div>
-        <div data-x="0.8" data-r="-0.2" class="sticker sticker--code sticker--ivory mono">There's no place<br>like 127.0.0.1</div>
-        <div data-x="0.9" data-r="0.5" class="sticker sticker--badge sticker--signal" data-round="1"><span>Open<br>to<br>work!</span></div>
-        <svg data-x="0.7" data-r="0.3" class="sticker sticker--star" data-round="1" viewBox="0 0 100 100"><path d="M50 0 L58 38 L100 50 L58 62 L50 100 L42 62 L0 50 L42 38 Z"/></svg>
+      <!-- project papers on the thread: main.js hangs copies of the ones on the board below -->
+      <div class="hline" id="heroLine" data-wound>
+        <svg class="hline__svg" aria-hidden="true" focusable="false"><path pathLength="1"/></svg>
+        <i id="lineEnd" aria-hidden="true"></i>
       </div>
     </section>
 
@@ -499,7 +494,6 @@
   </main>
 
   <script src="assets/lenis.min.js" defer></script>
-  <script src="assets/matter.min.js" defer></script>
-  <script src="main.js?v=4e50ad94" defer></script>
+  <script src="main.js?v=b71e9fab" defer></script>
 </body>
 </html>
