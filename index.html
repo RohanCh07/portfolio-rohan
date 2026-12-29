@@ -81,7 +81,7 @@
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="preload" href="assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/ibm-plex-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=bc140e5c">
+  <link rel="stylesheet" href="style.css?v=54ada86c">
   <script>
     (function () {
       var d = document.documentElement;
@@ -91,7 +91,7 @@
   </script>
 </head>
 <body class="home">
-  <!-- opening: one thread becomes hundreds, and they weave the name (see main.js) -->
+  <!-- opening: the name crashes in on orange, then snaps into place (see main.js) -->
   <div class="site-loader" id="loader" aria-hidden="true"><canvas></canvas></div>
   <a class="skip" href="#projects">Skip to projects</a>
 
@@ -125,6 +125,14 @@
           <p class="hero__lede mono reveal">Backend &amp; AI engineer at Moglix. I build the engine room: APIs, pipelines and LLM systems in production.</p>
           <a class="hero__hint mono reveal" href="#intro">Scroll to follow the thread <span aria-hidden="true">↓</span></a>
         </div>
+      </div>
+      <div class="stickers" id="heroStickers" aria-hidden="true">
+        <div data-x="0.74" data-r="-0.3" class="sticker sticker--pill sticker--signal" data-pill="1">sudo make me a coffee</div>
+        <div data-x="0.86" data-r="0.25" class="sticker sticker--card sticker--ivory">It's not a bug, it's a feature</div>
+        <div data-x="0.5" data-r="0.1" class="sticker sticker--outline mono" data-pill="1">Temperature: 0 · Hallucinations: 0</div>
+        <div data-x="0.8" data-r="-0.2" class="sticker sticker--code sticker--ivory mono">There's no place<br>like 127.0.0.1</div>
+        <div data-x="0.9" data-r="0.5" class="sticker sticker--badge sticker--signal" data-round="1"><span>Open<br>to<br>work!</span></div>
+        <svg data-x="0.7" data-r="0.3" class="sticker sticker--star" data-round="1" viewBox="0 0 100 100"><path d="M50 0 L58 38 L100 50 L58 62 L50 100 L42 62 L0 50 L42 38 Z"/></svg>
       </div>
     </section>
 
@@ -491,6 +499,7 @@
   </main>
 
   <script src="assets/lenis.min.js" defer></script>
-  <script src="main.js?v=f816f51f" defer></script>
+  <script src="assets/matter.min.js" defer></script>
+  <script src="main.js?v=4e50ad94" defer></script>
 </body>
 </html>

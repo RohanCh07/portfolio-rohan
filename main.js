@@ -1117,186 +1117,209 @@
     window.addEventListener('scroll', fbarCheck, { passive: true }); fbarCheck();
   }
 
-  /* ---------- opening: one thread becomes hundreds, and they weave the name ---------- */
+  /* ---------- opening: the name crashes in on orange, then snaps into place ---------- */
   var loaderDone = false, loaderWaiters = [];
   function afterLoader(fn) { if (loaderDone) fn(); else loaderWaiters.push(fn); }
   function releaseLoader() { if (loaderDone) return; loaderDone = true; loaderWaiters.splice(0).forEach(function (f) { f(); }); }
   var scrollLocked = false;
   function lockScroll() { scrollLocked = true; root.classList.add('is-locked'); if (lenis) lenis.stop(); }
   function unlockScroll() { if (!scrollLocked) return; scrollLocked = false; root.classList.remove('is-locked'); if (lenis) lenis.start(); setTimeout(function () { if (T) buildThread(); }, 60); }
+  /* the headline's letters where they really sit on screen: used by the opening and by the stickers */
+  function readLetters() {
+    var title = $('#heroTitle'), cs = getComputedStyle(title), fs = parseFloat(cs.fontSize);
+    var x = document.createElement('canvas').getContext('2d'), rg = document.createRange(), list = [];
+    x.font = cs.fontWeight + ' ' + fs + 'px ' + cs.fontFamily;
+    var asc = x.measureText('H').fontBoundingBoxAscent || fs * 0.88;
+    $$('.line > span', title).forEach(function (sp) {
+      var tn = sp.firstChild;
+      for (var j = 0; j < tn.length; j++) {
+        rg.setStart(tn, j); rg.setEnd(tn, j + 1);
+        var b = rg.getBoundingClientRect(), ch = tn.data[j].toUpperCase(), m = x.measureText(ch);
+        var l = b.left - m.actualBoundingBoxLeft, r = b.left + m.actualBoundingBoxRight, base = b.top + asc;
+        var t = base - m.actualBoundingBoxAscent, bt = base + m.actualBoundingBoxDescent;
+        // pen: where to put the glyph so that its ink is centred on (0, 0)
+        list.push({ ch: ch, x: (l + r) / 2, y: (t + bt) / 2, w: r - l, h: bt - t, penX: b.left - (l + r) / 2, penY: base - (t + bt) / 2 });
+      }
+    });
+    return { font: x.font, size: fs, list: list };
+  }
+  // a body in the letter's rough shape, centred like its ink
+  function letterBody(M, L, x, y, opt) {
+    var w = L.w, h = L.h, b;
+    if (L.ch === 'A') {
+      b = M.Bodies.fromVertices(x, y, [[{ x: -w * 0.18, y: -h / 2 }, { x: w * 0.18, y: -h / 2 }, { x: w / 2, y: h / 2 }, { x: -w / 2, y: h / 2 }]], opt);
+      b.inkY = b.bounds.max.y - y - h / 2;                            // the centre of mass sits lower than the middle
+      if (opt.isStatic) M.Body.setPosition(b, { x: x, y: y - b.inkY });
+    } else {
+      b = M.Bodies.rectangle(x, y, w, h, Object.assign({ chamfer: { radius: /[OC]/.test(L.ch) ? w * 0.34 : 3 } }, opt));
+      b.inkY = 0;
+    }
+    return b;
+  }
+
   (function runLoader() {
-    var loader = $('#loader'), title = $('#heroTitle');
+    var loader = $('#loader'), M = window.Matter;
     if (!loader) { releaseLoader(); return; }
     var cv = $('canvas', loader), g = cv && cv.getContext && cv.getContext('2d');
     // coming back from a project page, or landing on a section: straight to the page
     var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
-    if (!g || !title || reduceMotion || location.hash || (nav && nav.type === 'back_forward')) { loader.hidden = true; releaseLoader(); return; }
+    if (!g || !M || !$('#heroTitle') || reduceMotion || location.hash || (nav && nav.type === 'back_forward')) { loader.hidden = true; releaseLoader(); return; }
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     window.scrollTo(0, 0);
     lockScroll();
-    root.classList.add('is-weaving');                              // the real name waits, unblurred and in place
+    root.classList.add('is-weaving');                                // the real name waits in place, hidden
 
-    var W = 0, H = 0, D = 1, gap = 6, rows = [], STEP = 3, cols = 0, mask = null, relief = null, glyphs = null;
-    var SIG = getComputedStyle(root).getPropertyValue('--signal').trim() || '#ff3c14', IVORY = '#F1EEE6';
+    var SIG = getComputedStyle(root).getPropertyValue('--signal').trim() || '#ff3c14', INK = '#050505', IVORY = '#F1EEE6';
+    var W = loader.clientWidth, H = loader.clientHeight, D = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = W * D; cv.height = H * D;
     var clamp = function (v) { return v < 0 ? 0 : v > 1 ? 1 : v; };
-    var span = function (t, a, b) { return clamp((t - a) / (b - a)); };
-    var smooth = function (k) { return k * k * (3 - 2 * k); };
-    var inOut = function (k) { return k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; };
-    var out = function (k) { return 1 - Math.pow(1 - k, 4); };
+    var STEP = 1000 / 120, FALL = 1180, FLY = 560, LAG = 16;         // ms
+    var BIG = W < 700 ? 1.75 : 1.15;                                 // the letters fall bigger than they end up
+    var set = null, eng = null, pcs = [], clock = 0, sim = 0, prev = null, rate = 1, shake = 0, flying = false, revealed = false;
 
-    // Read the headline's letters where they really sit, and keep two maps of them on the thread grid:
-    // the letter shapes, and a blurred copy used to lift the threads where they run over a letter.
-    function measure() {
-      W = loader.clientWidth; H = loader.clientHeight; D = Math.min(2, window.devicePixelRatio || 1);
-      cv.width = W * D; cv.height = H * D;
-      var cs = getComputedStyle(title), fs = parseFloat(cs.fontSize);
-      gap = Math.max(2.4, fs / 40); cols = Math.ceil(W / STEP) + 1;
-      var n = Math.ceil(H / gap), mid = Math.round(n / 2);
-      rows = [];
-      for (var i = 0; i <= n; i++) rows.push({ y: (i - mid) * gap + H / 2, far: Math.abs(i - mid) / mid, r: Math.abs(Math.sin(i * 91.7) * 43758.5) % 1, main: i === mid });
-      rows.forEach(function (r) { r.hot = !r.main && r.r > 1 - 9 / n; });   // a handful of the signal colour, whatever the size
-      var c = document.createElement('canvas'); c.width = W; c.height = H;
-      var x = c.getContext('2d', { willReadFrequently: true });
-      x.font = cs.fontWeight + ' ' + fs + 'px ' + cs.fontFamily; x.fillStyle = '#fff'; x.textBaseline = 'alphabetic';
-      var asc = x.measureText('H').fontBoundingBoxAscent || fs * 0.88, rg = document.createRange(), lr = loader.getBoundingClientRect();
-      glyphs = { font: x.font, list: [] };
-      $$('.line > span', title).forEach(function (sp) {
-        var tn = sp.firstChild;
-        for (var j = 0; j < tn.length; j++) {
-          rg.setStart(tn, j); rg.setEnd(tn, j + 1);
-          var b = rg.getBoundingClientRect(), ch = tn.data[j].toUpperCase();
-          glyphs.list.push({ ch: ch, x: b.left - lr.left, y: b.top - lr.top + asc });
-          x.fillText(ch, b.left - lr.left, b.top - lr.top + asc);
-        }
+    function begin() {
+      if (set) return;
+      set = readLetters();
+      eng = M.Engine.create({ positionIterations: 10, velocityIterations: 8 });
+      eng.gravity.scale = 0.0052 * Math.max(0.55, H / 810);
+      var T = 400, wall = { isStatic: true, friction: 0.4 };
+      M.Composite.add(eng.world, [M.Bodies.rectangle(W / 2, H + T / 2, W * 3, T, { isStatic: true, friction: 0.9, label: 'floor' }), M.Bodies.rectangle(-T / 2, 0, T, H * 8, wall), M.Bodies.rectangle(W + T / 2, 0, T, H * 8, wall)]);
+      // thrown in out of order, spread across the screen, each with its own tumble
+      var order = [5, 9, 1, 11, 3, 7, 0, 10, 4, 6, 2, 8], n = set.list.length;
+      set.list.forEach(function (L, i) {
+        var k = order.indexOf(i), slot = (k * 0.382 + 0.12) % 1, spin = (k % 2 ? 1 : -1) * (0.25 + (k * 0.37) % 0.9);
+        var F = { ch: L.ch, w: L.w * BIG, h: L.h * BIG };
+        var b = letterBody(M, F, F.w * 0.6 + slot * (W - F.w * 1.2), F.h * 0.2 - k * F.h * 0.5, { restitution: 0.28, friction: 0.55, frictionAir: 0.004, density: 0.002 });
+        M.Body.setAngle(b, spin); M.Body.setVelocity(b, { x: (0.5 - slot) * 3, y: H * 0.022 }); M.Body.setAngularVelocity(b, spin * 0.018);
+        M.Composite.add(eng.world, b);
+        pcs.push({ L: L, b: b, i: i, n: n });
       });
-      var a = x.getImageData(0, 0, W, H).data;
-      mask = new Uint8Array(W * H);
-      for (var p = 0; p < mask.length; p++) mask[p] = a[p * 4 + 3];
-      var s = 8, sc = document.createElement('canvas'); sc.width = Math.ceil(W / s); sc.height = Math.ceil(H / s);
-      var sx = sc.getContext('2d', { willReadFrequently: true });
-      sx.drawImage(c, 0, 0, sc.width, sc.height);
-      var d2 = sx.getImageData(0, 0, sc.width, sc.height).data, sw = sc.width, sh = sc.height, f = new Float32Array(sw * sh), q;
-      for (q = 0; q < f.length; q++) f[q] = d2[q * 4 + 3] / 255;
-      for (var pass = 0; pass < 2; pass++) {
-        var o = new Float32Array(f.length);
-        for (var yy = 1; yy < sh - 1; yy++) for (var xx = 1; xx < sw - 1; xx++) {
-          var v = 0; for (var dy = -1; dy < 2; dy++) for (var dx = -1; dx < 2; dx++) v += f[(yy + dy) * sw + xx + dx];
-          o[yy * sw + xx] = v / 9;
-        }
-        f = o;
-      }
-      relief = function (px, py) {
-        var fx = px / s - 0.5, fy = py / s - 0.5, x0 = Math.floor(fx), y0 = Math.floor(fy);
-        if (x0 < 0 || y0 < 0 || x0 >= sw - 1 || y0 >= sh - 1) return 0;
-        var u = fx - x0, w = fy - y0, k = y0 * sw + x0;
-        return (f[k] * (1 - u) + f[k + 1] * u) * (1 - w) + (f[k + sw] * (1 - u) + f[k + sw + 1] * u) * w;
-      };
+      M.Events.on(eng, 'collisionStart', function (e) {
+        e.pairs.forEach(function (p) { var v = Math.max(p.bodyA.speed, p.bodyB.speed); if (v > 7) shake = Math.min(16, shake + v * 0.28); });
+      });
     }
-
-    // One frame of the opening at time t (seconds):
-    // 0    a single thread is drawn across the dark and plucked like a string
-    // 0.6  it splits into hundreds, which billow like cloth in wind
-    // 1.5  a wave runs across and the threads swell and rise wherever they cross a letter
-    // 3.0  the loose threads are pulled away and the woven name turns solid
-    var END = 3.95;
-    function draw(t) {
+    function back(k) { var c = 1.35; k -= 1; return 1 + (c + 1) * k * k * k + c * k * k; }
+    function place(p) {
+      if (!flying) {
+        var a = p.b.angle, c = Math.cos(a), s = Math.sin(a);
+        return { x: p.b.position.x - s * p.b.inkY, y: p.b.position.y + c * p.b.inkY, a: a, s: BIG };
+      }
+      var k = clamp((clock - FALL - p.i * LAG) / FLY), e = back(k), q = clamp(k * 1.15), ea = 1 - Math.pow(1 - q, 3);
+      return { x: p.from.x + (p.L.x - p.from.x) * e, y: p.from.y + (p.L.y - p.from.y) * e - Math.sin(Math.PI * k) * H * 0.06, a: p.from.a * (1 - ea), s: BIG + (1 - BIG) * ea + Math.sin(Math.PI * k) * 0.12 };
+    }
+    function letters(col) {
+      g.fillStyle = col; g.font = set.font; g.textBaseline = 'alphabetic';
+      pcs.forEach(function (p) {
+        var q = p.at;
+        g.save(); g.translate(q.x, q.y); g.rotate(q.a); g.scale(q.s, q.s); g.fillText(p.L.ch, p.L.penX, p.L.penY); g.restore();
+      });
+    }
+    function draw() {
       g.setTransform(D, 0, 0, D, 0, 0);
-      g.clearRect(0, 0, W, H);
-      var small = Math.min(1, W / 1100);
-      var head = inOut(span(t, 0.1, 0.62)) * (W + 40);
-      var wind = smooth(span(t, 0.6, 1.3)) * (1 - 0.93 * smooth(span(t, 1.7, 2.9)));
-      var front = -0.35 * W + 1.75 * W * smooth(span(t, 1.35, 2.75));
-      var clean = smooth(span(t, 2.98, 3.24)), solid = inOut(span(t, 2.7, 3.35)), lift = gap * 2.7 * (1 - solid);
-      var pluck = Math.exp(-Math.max(0, t - 0.5) * 7) * span(t, 0.3, 0.5) * 26;
-      var ys = new Float32Array(cols), th = new Float32Array(cols);
-      for (var i = 0; i < rows.length; i++) {
-        var r = rows[i];
-        if (!r.main && t < 0.6) continue;
-        var open = r.main ? 1 : out(span(t, 0.6 + r.far * 0.12, 1.35 + r.far * 0.25));
-        var base = H / 2 + (r.y - H / 2) * open, any = false, c, x;
-        // loose thread leaves to the right, the odd ones a little later
-        var gone = inOut(span(t, 2.7 + r.r * 0.3 + (r.main ? 0.25 : 0), 3.25 + r.r * 0.3 + (r.main ? 0.25 : 0))) * (W + 60);
-        for (c = 0; c < cols; c++) {
-          x = c * STEP;
-          var nx = x / W * 1440 * Math.max(0.55, small), ny = r.y / H * 810;
-          var a1 = Math.sin(nx * 0.0042 + ny * 0.009 - t * 2.3), a2 = Math.sin(nx * 0.0093 - ny * 0.017 - t * 3.4 + a1 * 1.2);
-          var y = base + (a1 * 46 + a2 * 24) * wind * open * Math.max(0.6, small);
-          if (r.main) y += Math.sin(x / W * Math.PI * 3) * Math.sin(t * 62) * pluck * Math.sin(Math.PI * clamp(x / W));
-          var m = 0;
-          if (mask && t > 1.35) {
-            var k = smooth(clamp((front - x) / (W * 0.33)));
-            if (k > 0) {
-              var iy = Math.round(y), hit = iy >= 0 && iy < H && x < W ? mask[iy * W + x] / 255 : 0;
-              m = hit * k;
-              // where the wave is passing the threads ride up and settle again
-              y -= relief(x, y) * lift * k + Math.sin(k * Math.PI) * gap * 1.6;
-            }
-          }
-          ys[c] = y; th[c] = m; if (m > 0.02) any = true;
-        }
-        // the thread itself
-        var from = gone, to = r.main ? head : W + 10;
-        if (from < to) {
-          g.beginPath();
-          var c0 = Math.min(cols - 1, Math.floor(from / STEP)), c1 = Math.min(cols - 1, Math.ceil(to / STEP));
-          for (c = c0; c <= c1; c++) { if (c === c0) g.moveTo(c * STEP, ys[c]); else g.lineTo(c * STEP, ys[c]); }
-          g.lineWidth = r.main ? 2.2 : r.hot ? 1.3 : 0.8;
-          g.strokeStyle = r.main || r.hot ? SIG : IVORY;
-          var shimmer = 0.5 + 0.5 * Math.sin(r.y * 0.022 - t * 4);
-          g.globalAlpha = r.main ? 1 : r.hot ? 0.85 * open : (0.16 + 0.3 * shimmer) * open;
-          g.stroke();
-        }
-        // where it crosses a letter it swells
-        if (any && clean < 1) {
-          var full = (gap * ((gap < 4 ? 0.5 : 0.36) + 0.8 * solid)) / 2;
-          g.fillStyle = IVORY; g.globalAlpha = 1 - clean; g.beginPath();
-          for (c = 0; c < cols; c++) {
-            if (th[c] <= 0.02) continue;
-            var s0 = c; while (c < cols && th[c] > 0.02) c++;
-            for (var u = s0; u < c; u++) { var px = u * STEP, h2 = full * th[u]; if (u === s0) g.moveTo(px, ys[u] - h2); else g.lineTo(px, ys[u] - h2); }
-            for (u = c - 1; u >= s0; u--) g.lineTo(u * STEP, ys[u] + full * th[u]);
-            g.closePath();
-          }
-          g.fill();
-        }
+      g.fillStyle = SIG; g.fillRect(0, 0, W, H);
+      if (!set) return;
+      pcs.forEach(function (p) { p.at = place(p); });
+      var sx = Math.sin(clock * 0.09) * shake, sy = Math.cos(clock * 0.11) * shake;
+      g.save(); g.translate(sx, sy); letters(INK); g.restore();
+      // the orange is punched away from the middle of the heap, and the letters turn light as it passes them
+      var k = clamp((clock - FALL - 30) / 520);
+      if (k > 0) {
+        var r = Math.hypot(W, H) * (1 - Math.pow(1 - k, 2.4));
+        g.save(); g.beginPath(); g.arc(W / 2, H * 0.72, r, 0, 7); g.clip();
+        g.fillStyle = INK; g.fillRect(0, 0, W, H); letters(IVORY); g.restore();
       }
-      // the clean letters take over from the threads
-      if (clean > 0 && glyphs) {
-        g.globalAlpha = clean; g.fillStyle = IVORY; g.font = glyphs.font; g.textBaseline = 'alphabetic';
-        glyphs.list.forEach(function (q) { g.fillText(q.ch, q.x, q.y); });
-      }
-      g.globalAlpha = 1;
     }
-
-    W = loader.clientWidth; H = loader.clientHeight;
-    var ready = false, clock = 0, prev = null, rate = 1, revealed = false, waited = 0, slow = 0;
-    var prepare = function () { if (!ready) { measure(); ready = true; } };
-    measure(); mask = null;                                          // sizes now, letters once the font is in
-    if (document.fonts && document.fonts.load) document.fonts.load('800 100px "Archivo"').then(prepare, prepare); else prepare();
+    if (document.fonts && document.fonts.load) document.fonts.load('800 100px "Archivo"').then(begin, begin); else begin();
+    setTimeout(begin, 1500);
     // scrolling, tapping or pressing a key hurries it along
     var hurry = function () { rate = 3; }, inputs = ['wheel', 'pointerdown', 'touchmove', 'keydown'];
     inputs.forEach(function (n) { window.addEventListener(n, hurry, { passive: true }); });
-    var resized = function () { if (ready) measure(); };
-    window.addEventListener('resize', resized);
     function frame(now) {
-      var dt = prev === null ? 0 : Math.min(80, now - prev) / 1000 * rate;
+      if (prev !== null && set) clock += Math.min(50, now - prev) * rate;
       prev = now;
-      if (!ready && clock + dt > 1.3) { waited += dt; if (waited > 2) prepare(); } else clock += dt;
-      var t0 = performance.now();
-      draw(Math.min(clock, END));
-      // slower machines get coarser threads rather than dropped frames
-      slow = performance.now() - t0 > 11 ? slow + 1 : 0;
-      if (slow > 4 && STEP < 7) { STEP = 7; cols = Math.ceil(W / STEP) + 1; }
-      if (!revealed && clock >= 3.45) { revealed = true; root.classList.add('is-woven'); releaseLoader(); loader.classList.add('is-leaving'); }
-      if (clock >= END) {
-        loader.hidden = true;
+      while (set && !flying && sim < Math.min(clock, FALL)) { M.Engine.update(eng, STEP); sim += STEP; shake *= 0.93; }
+      if (!flying && clock >= FALL) {
+        pcs.forEach(function (p) { p.from = place(p); p.from.a = Math.atan2(Math.sin(p.from.a), Math.cos(p.from.a)); });
+        flying = true; shake = 0;
+      }
+      draw();
+      var end = FALL + FLY + pcs.length * LAG + 30;
+      if (set && clock >= end && !revealed) {
+        revealed = true; root.classList.add('is-woven'); releaseLoader(); loader.classList.add('is-leaving');
         inputs.forEach(function (n) { window.removeEventListener(n, hurry); });
-        window.removeEventListener('resize', resized);
+        setTimeout(function () { loader.hidden = true; }, 320);
         return;
       }
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
+  })();
+
+  /* ---------- hero stickers: they drop onto the name, come to rest on its letters, and can be thrown ---------- */
+  (function heroStickers() {
+    var wrap = $('#heroStickers'), M = window.Matter, hero = $('#home');
+    if (!wrap || !M || !hero) return;
+    var els = $$('.sticker', wrap).filter(function (el) { return getComputedStyle(el).display !== 'none'; }), eng = null, bods = [], held = null, W = 0, H = 0, S = 1000 / 120, running = false, prev = 0, acc = 0, seen = true;
+    // data-x: where each one is dropped, as a share of the width (most land beside ROHAN); data-r: its first tilt
+    function build() {
+      var hr = hero.getBoundingClientRect(), set = readLetters();
+      W = hero.clientWidth; H = hr.height;
+      eng = M.Engine.create({ enableSleeping: true, positionIterations: 10 });
+      eng.gravity.scale = 0.0032 * Math.max(0.6, Math.min(1.1, H / 810));
+      var st = { isStatic: true, friction: 0.8 }, T = 300, add = [], right = 0;
+      set.list.forEach(function (L) { add.push(letterBody(M, L, L.x - hr.left, L.y - hr.top, st)); right = Math.max(right, L.x - hr.left + L.w / 2); });
+      // the small print is solid too, so a sticker never comes to rest over it
+      $$('.hero__lede, .hero__hint', hero).forEach(function (el) { var q = el.getBoundingClientRect(); add.push(M.Bodies.rectangle((q.left + q.right) / 2 - hr.left, (q.top + q.bottom) / 2 - hr.top, q.width + 12, q.height + 12, st)); });
+      add.push(M.Bodies.rectangle(W / 2, H + T / 2, W * 3, T, st), M.Bodies.rectangle(-T / 2, H / 2, T, H * 6, st), M.Bodies.rectangle(W + T / 2, H / 2, T, H * 6, st));
+      M.Composite.add(eng.world, add);
+      bods = els.map(function (el, i) {
+        var w = el.offsetWidth || parseFloat(getComputedStyle(el).width), h = el.offsetHeight || w, x = Math.max(w / 2 + 4, Math.min(right - w * 0.3, W - w / 2 - 4, el.dataset.x * W));
+        var o = { restitution: 0.42, friction: 0.5, frictionAir: 0.008, density: 0.0012 };
+        var b = el.dataset.round ? M.Bodies.circle(x, 0, w / 2, o) : M.Bodies.rectangle(x, 0, w, h, Object.assign({ chamfer: { radius: Math.min(h / 2 - 1, el.dataset.pill ? 99 : 8) } }, o));
+        M.Body.setPosition(b, { x: x, y: -h - i * 150 }); M.Body.setAngle(b, +el.dataset.r);
+        b.w = w; b.h = h;
+        return b;
+      });
+      M.Composite.add(eng.world, bods);
+    }
+    function paint() {
+      bods.forEach(function (b, i) { els[i].style.transform = 'translate3d(' + (b.position.x - b.w / 2).toFixed(2) + 'px,' + (b.position.y - b.h / 2).toFixed(2) + 'px,0) rotate(' + b.angle.toFixed(4) + 'rad)'; });
+    }
+    function settle() { for (var i = 0; i < 700; i++) M.Engine.update(eng, S); paint(); }
+    function tick(now) {
+      acc += Math.min(50, now - prev); prev = now;
+      while (acc >= S) { M.Engine.update(eng, S); acc -= S; }
+      paint();
+      if (seen && (held || bods.some(function (b) { return !b.isSleeping; }))) requestAnimationFrame(tick); else running = false;
+    }
+    function run() { if (running || !eng || reduceMotion) return; running = true; prev = performance.now(); acc = 0; requestAnimationFrame(tick); }
+    function at(e) { var r = hero.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+    els.forEach(function (el, i) {
+      el.addEventListener('pointerdown', function (e) {
+        if (!eng || reduceMotion || e.button) return;
+        e.preventDefault(); el.setPointerCapture(e.pointerId);
+        var b = bods[i], p = at(e);
+        M.Sleeping.set(b, false);
+        held = M.Constraint.create({ pointA: p, bodyB: b, pointB: { x: p.x - b.position.x, y: p.y - b.position.y }, stiffness: 0.12, damping: 0.08, length: 0 });
+        M.Composite.add(eng.world, held); el.classList.add('is-held'); run();
+      });
+      el.addEventListener('pointermove', function (e) { if (held && held.bodyB === bods[i]) held.pointA = at(e); });
+      ['pointerup', 'pointercancel'].forEach(function (n) {
+        el.addEventListener(n, function () {
+          if (!held || held.bodyB !== bods[i]) return;
+          M.Composite.remove(eng.world, held); held = null; el.classList.remove('is-held');
+          bods.forEach(function (b) { M.Sleeping.set(b, false); });
+        });
+      });
+    });
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (en) { seen = en[0].isIntersecting; if (seen) run(); }).observe(hero);
+    var skip = !$('#loader') || $('#loader').hidden, lastW = 0, to = null;
+    afterLoader(function () {
+      var go = function () { build(); lastW = W; wrap.classList.add('is-in'); if (skip || reduceMotion) settle(); else { paint(); run(); } };
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(go); else go();
+    });
+    // a new width moves the letters: put the stickers back on them (phones change height while scrolling, so ignore that)
+    window.addEventListener('resize', function () { clearTimeout(to); to = setTimeout(function () { if (eng && hero.clientWidth !== lastW) { build(); lastW = W; settle(); } }, 220); });
   })();
 
 
