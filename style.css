@@ -1091,31 +1091,14 @@ body > .msg { z-index: 991; }
 }
 
 /* =========================================================
-   opening and first screen: the name, and the project papers hanging from the thread
+   hero: the name across the screen, the thread woven through its letters
    ========================================================= */
-.site-header { transition: top .35s var(--ease), opacity .6s linear; }
-.js:not(.is-loaded) .home .site-header { opacity: 0; }
-.js:not(.is-loaded) .hero--signed .hero__foot { opacity: 0; }
-.hero--signed { overflow: hidden; }
 .hero--signed .band__inner { position: relative; }
-.hero--signed .hero__title { font-size: min(18.6vw, 30svh); line-height: .81; letter-spacing: -.07em; margin: 0 0 auto -.035em; position: relative; z-index: 2; }
+.hero--signed .hero__title { font-size: min(18.6vw, 35svh); line-height: .81; letter-spacing: -.07em; margin: auto 0 auto -.035em; position: relative; z-index: 2; }
 .hero--signed .hero__title .line { white-space: nowrap; }
-.hero--signed .hero__foot { position: relative; z-index: 3; margin-top: 0; display: block; width: min(30vw, 25rem); }
-.hero--signed .hero__hint { display: inline-block; margin-top: 1.4rem; }
-.hline { position: absolute; inset: 0; z-index: 4; pointer-events: none; visibility: hidden; }
-.hline.is-in { visibility: visible; }
-.hline__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; z-index: 2; }
-.hline__svg path { fill: none; stroke: var(--signal); stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 1 1; stroke-dashoffset: 1; }
-.hline__pin { fill: var(--signal); }
-.hline #lineEnd { position: absolute; width: 0; height: 0; }
-.hline__card { position: absolute; left: 0; top: 0; width: 393px; transform-origin: 50% 0; color: #111; text-decoration: none; will-change: transform; -webkit-user-select: none; user-select: none; }
-.hline.is-hung .hline__card { pointer-events: auto; }
-.hline__card:focus-visible { outline: 6px solid var(--signal); outline-offset: 8px; }
-.js .hline .pp { position: relative; left: auto !important; top: auto !important; width: 393px !important; max-width: none; rotate: none !important; translate: none !important; scale: none !important; opacity: 1; transition: none; animation: none; }
-.hline .pp::after { display: none; }
+.hero--signed .hero__foot { position: relative; z-index: 3; margin-top: 0; }
 @media (max-width: 760px) {
-  .hero--signed .hero__title { font-size: 18.6vw; }
-  .hero--signed .hero__foot { width: auto; }
+  .hero--signed .hero__title { font-size: 18vw; }
 }
 
 /* =========================================================

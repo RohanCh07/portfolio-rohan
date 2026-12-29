@@ -559,7 +559,7 @@
   // down the screen, so its tip is always in view and stops the moment you stop.
   // (Lenis already smooths the scroll, so this needs no extra easing.)
   var READ = 0.68;
-  var threadNow = 0, threadGoal = 0, intro = null;
+  var threadNow = 0, threadGoal = 0;
   var easeInOut = function (t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; };
   function lengthAtScreenLine() {
     var readY = window.scrollY + window.innerHeight * READ - T.mainTop;
@@ -572,69 +572,35 @@
     var y0 = M[lo - 1], y1 = M[lo];
     return T.lens[lo - 1] + (T.lens[lo] - T.lens[lo - 1]) * (readY - y0) / Math.max(0.0001, y1 - y0);
   }
-  // The tip follows the scroll, but never faster than a pen could move: long horizontal runs
-  // (like the route around the capabilities heading) draw across instead of appearing at once.
-  var PEN_SPEED = 2.1;                                           // px per millisecond
-  var stepping = false, lastStep = 0, pulling = false;
+  // The tip moves like a pen, not like a scrollbar. On the first screen it draws at one steady speed.
+  // While scrolling it eases towards the screen line under a speed limit, so long horizontal runs and
+  // loops are drawn instead of appearing at once. It only goes faster when it would leave the screen.
+  var HERO_SPEED = 870, SCROLL_SPEED = 2600;                     // px per second
+  var stepping = false, lastStep = 0, speed = 0, pulling = false, heroDrawn = false;
   function drawThread() {
-    if (!T || reduceMotion) return;
-    if (!root.classList.contains('is-loaded')) return;          // wait for the opening signature
-    threadGoal = Math.max(lengthAtScreenLine(), heroDrawn && T.heroEnd ? T.heroEnd : 0);
-    if (intro || pulling) return;                                // opening glide / plug being pulled
-    if (!heroDrawn && !reduceMotion) return;                     // nothing until the opening draw starts from the RC dot
-    threadNow = threadGoal;
-    paintThread(threadNow);
-    drawSkillmap();
+    if (!T || reduceMotion || !heroDrawn) return;                // nothing until the name is in
+    threadGoal = Math.max(lengthAtScreenLine(), T.heroEnd || 0);
+    if (!pulling && !stepping && threadGoal !== threadNow) { stepping = true; lastStep = performance.now(); requestAnimationFrame(stepThread); }
+  }
+  function tipY() {
+    var lo = 0, hi = T.lens.length - 1;
+    while (lo < hi) { var md = (lo + hi) >> 1; if (T.lens[md] < threadNow) lo = md + 1; else hi = md; }
+    return T.ys[lo];
   }
   function stepThread(now) {
-    if (!T || pulling) { stepping = false; return; }
-    var dt = Math.min(48, Math.max(1, now - lastStep)); lastStep = now;
-    var diff = threadGoal - threadNow;
-    // pen speed for ordinary gaps (e.g. a long horizontal run); big jumps (nav links, back to top) catch up fast
-    var maxStep = PEN_SPEED * dt + Math.max(0, Math.abs(diff) - window.innerHeight * 1.6) * 0.18;
-    threadNow = Math.abs(diff) <= maxStep ? threadGoal : threadNow + (diff > 0 ? maxStep : -maxStep);
-    paintThread(threadNow);
-    drawSkillmap();
-    if (threadNow !== threadGoal) requestAnimationFrame(stepThread); else stepping = false;
-  }
-  // once, after the signature: glide the hero's stretch in, then hand over to the scroll
-  var heroDrawn = false, introBoost = 0, introGuard = null;
-  // The opening: the page stays put while the thread draws down from the RC dot (3 s on its own).
-  // Scrolling during it doesn't move the page; it pushes the thread down faster instead.
-  // Once the thread reaches the end of the first screen, normal scrolling takes over.
-  function introInput(on) {
-    var lastY = null;
-    var wheel = function (e) { e.preventDefault(); if (e.deltaY > 0) introBoost += Math.min(400, e.deltaY) * 2.2; };
-    var tStart = function (e) { lastY = e.touches[0].clientY; };
-    var tMove = function (e) { e.preventDefault(); var y = e.touches[0].clientY; if (lastY !== null && lastY > y) introBoost += (lastY - y) * 3; lastY = y; };
-    var key = function (e) { if (['ArrowDown', 'PageDown', ' ', 'End', 'Spacebar'].indexOf(e.key) !== -1) { e.preventDefault(); introBoost += 450; } };
-    if (on) {
-      introGuard = { wheel: wheel, tStart: tStart, tMove: tMove, key: key };
-      window.addEventListener('wheel', wheel, { passive: false });
-      window.addEventListener('touchstart', tStart, { passive: true });
-      window.addEventListener('touchmove', tMove, { passive: false });
-      window.addEventListener('keydown', key);
-    } else if (introGuard) {
-      window.removeEventListener('wheel', introGuard.wheel, { passive: false });
-      window.removeEventListener('touchstart', introGuard.tStart, { passive: true });
-      window.removeEventListener('touchmove', introGuard.tMove, { passive: false });
-      window.removeEventListener('keydown', introGuard.key);
-      introGuard = null;
+    if (!T || pulling) { stepping = false; speed = 0; return; }
+    var dt = Math.min(0.05, Math.max(0.001, (now - lastStep) / 1000)), diff = threadGoal - threadNow, vh = window.innerHeight, limit; lastStep = now;
+    if (window.scrollY < 40 && threadNow < T.heroEnd) limit = HERO_SPEED;
+    else {
+      var y = tipY() + T.mainTop - window.scrollY, off = diff > 0 ? vh * 0.16 - y : y - vh * 0.92;
+      limit = SCROLL_SPEED + Math.max(0, off) * 16;
     }
-  }
-  function endIntro() { intro = null; heroDrawn = true; introInput(false); unlockScroll(); drawThread(); }
-  function introThread() {
-    if (!T || reduceMotion) { heroDrawn = true; introInput(false); unlockScroll(); return; }
-    intro = { start: performance.now(), dur: 800 };
-    (function frame(now) {
-      if (!T) { endIntro(); return; }
-      var end = T.heroEnd || lengthAtScreenLine();
-      var k = Math.min(1, (now - intro.start) / intro.dur);
-      threadNow = Math.min(end, Math.max(threadNow, end * k + introBoost));
-      paintThread(threadNow);
-      if (threadNow < end - 0.5) requestAnimationFrame(frame);
-      else endIntro();
-    })(intro.start);
+    var want = Math.max(-limit, Math.min(limit, diff * 5));
+    speed += (want - speed) * (1 - Math.exp(-dt * 10));
+    var move = speed * dt;
+    threadNow = Math.abs(diff) < 0.8 || (move * diff > 0 && Math.abs(move) >= Math.abs(diff)) ? threadGoal : threadNow + move;
+    paintThread(threadNow); drawSkillmap(); drawFigures();
+    if (threadNow !== threadGoal) requestAnimationFrame(stepThread); else { stepping = false; speed = 0; }
   }
   function paintThread(drawn) {
     setDrawn(drawn);
@@ -1117,142 +1083,6 @@
     window.addEventListener('scroll', fbarCheck, { passive: true }); fbarCheck();
   }
 
-  /* ---------- opening: helpers ---------- */
-  var loaderDone = false, loaderWaiters = [];
-  function afterLoader(fn) { if (loaderDone) fn(); else loaderWaiters.push(fn); }
-  function releaseLoader() { if (loaderDone) return; loaderDone = true; loaderWaiters.splice(0).forEach(function (f) { f(); }); }
-  var scrollLocked = false;
-  function lockScroll() { scrollLocked = true; root.classList.add('is-locked'); if (lenis) lenis.stop(); }
-  function unlockScroll() { if (!scrollLocked) return; scrollLocked = false; root.classList.remove('is-locked'); if (lenis) lenis.start(); setTimeout(function () { if (T) buildThread(); }, 60); }
-  /* ---------- opening: the real project papers land on the desk, the thread strings them together,
-     pulls tight, and they hang under the name as the first screen ---------- */
-  (function heroLine() {
-    var hero = $('#home'), box = $('#heroLine'), title = $('#heroTitle'), endMark = $('#lineEnd');
-    if (!hero || !box) { releaseLoader(); return; }
-    var svg = $('.hline__svg', box), line = $('path', svg), PICK = ['lumida', 'ramanujan', 'payment-advice', 'repo-safety', 'cerebra'], PW = 393;
-    // copies of the papers on the projects board, so the two always match
-    var cards = PICK.map(function (slug, i) {
-      var src = $('.pp[data-slug="' + slug + '"]'); if (!src) return null;
-      var a = document.createElement('a'), c = src.cloneNode(true), ex = $('.pp__ex', c);
-      a.className = 'hline__card'; a.href = ex ? ex.getAttribute('href') : '#projects';
-      a.setAttribute('aria-label', (($('h3, .rc__logo', c) || {}).textContent || slug).trim() + ', open project');
-      if (ex) ex.remove();
-      $$('[id]', c).concat(c).forEach(function (n) { n.removeAttribute('id'); });
-      c.classList.add('is-pinned'); c.removeAttribute('style'); c.setAttribute('aria-hidden', 'true');
-      a.appendChild(c); a.draggable = false; box.insertBefore(a, svg);
-      var pin = mk('g', {}); pin.appendChild(mk('circle', { r: 7.5, 'class': 'hline__pin' })); pin.appendChild(mk('circle', { r: 2.2, cx: -2.2, cy: -2.6, fill: '#fff', opacity: 0.75 }));
-      svg.appendChild(pin);
-      return { el: a, pin: pin, i: i, pop: 0, x: 0, y: 0, s: 1, r: 0, vx: 0, vy: 0, vs: 0, vr: 0 };
-    }).filter(Boolean);
-
-    var W, H, small, show, S0, S1, T_DEAL = 0.11, T_LAND = 0.62, T_THREAD, T_PULL, clock = 0, rate = 1, two = false, hung = false, released = false, over = null;
-    // where each paper lands on the desk: centre as a share of the screen, and its tilt
-    var DESK = [[0.14, 0.48, -9], [0.345, 0.60, 5], [0.55, 0.45, -4], [0.73, 0.68, 8], [0.875, 0.42, -6]], DESK_S = [[0.33, 0.22, -8], [0.62, 0.40, 6], [0.66, 0.62, -5], [0.36, 0.76, 7]];
-    var RAD = Math.PI / 180;
-    function layout() {
-      W = hero.clientWidth; H = hero.clientHeight; small = W < 760;
-      var hr = hero.getBoundingClientRect(), tb = title.getBoundingClientRect().bottom - hr.top, foot = $('.hero__foot', hero).getBoundingClientRect().top - hr.top;
-      var x0 = small ? 0.19 : 0.40, x1 = small ? 0.81 : 0.915, y0 = tb + (small ? 40 : 14), room = (small ? foot : H) - y0 - 34;
-      // phones with enough height hang two rows: the thread goes across, turns, and comes back
-      two = small && foot - y0 > 330; show = small ? (two ? 4 : 3) : 5;
-      var order = two ? [0, 1, 3, 2] : [0, 1, 2, 3, 4];
-      cards.forEach(function (c, i) { c.on = i < show; c.el.style.display = c.pin.style.display = c.on ? '' : 'none'; c.h = c.on ? c.el.offsetHeight : 0; });
-      var live = order.slice(0, show).map(function (n) { return cards[n]; }), tall = Math.max.apply(null, live.map(function (c) { return c.h; }));
-      var pitch = (x1 - x0) * W / (show - 1), rowH = (foot - y0) / 2;
-      S1 = Math.min(pitch * (small ? 1.08 : 0.93) / PW, room / (tall + 40)); S0 = small ? W * 0.60 / PW : Math.min(H * 0.60 / 500, W * 0.29 / PW);
-      var yAt = function (u) { return y0 + (small ? 10 : 6) + (small ? 26 : 30) * 4 * u * (1 - u) - (small ? 0 : 10) * u; };
-      if (two) S1 = Math.min(0.43 * W / PW, (rowH - 26) / tall);
-      live.forEach(function (c, i) {
-        var u = x0 + (x1 - x0) * i / (show - 1), d = (small ? DESK_S : DESK)[i], a = d[2] * RAD, half = c.h * S0 / 2;
-        c.tx = u * W; c.ty = yAt(u);
-        if (two) { c.tx = (i === 0 || i === 3 ? 0.265 : 0.735) * W; c.ty = y0 + 8 + (i > 1 ? rowH : 0) + (i % 3 ? 5 : 0); }
-        c.i2 = i; c.dr = a; c.dx = d[0] * W + Math.sin(a) * half; c.dy = d[1] * H - Math.cos(a) * half;
-      });
-      box._ends = [[-30, yAt(0) - 8], two ? [-4, y0 + rowH - 6] : [W + 4, yAt(1)]];
-      box._turn = two ? [W + 6, y0 + rowH * 0.62] : null;
-      endMark.style.left = (two ? 2 : W - 2) + 'px'; endMark.style.top = box._ends[1][1] + 'px';
-      hero.dataset.threadMobile = 'a:lineEnd:0.5,0.5 ' + (two ? '0.028,0.84 0.05,0.965 0.45,0.985 0.86,1' : '0.975,0.8 0.95,0.955 0.86,1');
-      svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
-      T_THREAD = (show - 1) * T_DEAL + T_LAND - 0.12; T_PULL = T_THREAD + 0.64;
-      return live;
-    }
-    var live = [];
-    function out5(k) { k = Math.max(0, Math.min(1, k)); return 1 - Math.pow(1 - k, 4); }
-    function curve(p) {                                            // a smooth line through every pin
-      var d = 'M' + p[0][0].toFixed(1) + ' ' + p[0][1].toFixed(1);
-      for (var i = 0; i < p.length - 1; i++) {
-        var a = p[i - 1] || p[i], b = p[i], c = p[i + 1], e = p[i + 2] || c, q = 0.17;
-        d += 'C' + [b[0] + (c[0] - a[0]) * q, b[1] + (c[1] - a[1]) * q, c[0] - (e[0] - b[0]) * q, c[1] - (e[1] - b[1]) * q, c[0], c[1]].map(function (v) { return v.toFixed(1); }).join(' ');
-      }
-      return d;
-    }
-    function step(dt) {
-      clock += dt;
-      live.forEach(function (c, i) {
-        if (clock < T_PULL + i * 0.055 && !hung) {
-          var k = out5((clock - i * T_DEAL) / T_LAND), side = i % 2 ? 1 : -1;
-          c.x = c.dx + side * W * 0.22 * (1 - k); c.y = c.dy + H * 1.25 * (1 - k); c.r = c.dr + side * 0.75 * (1 - k); c.s = S0 * (1 + 0.22 * (1 - k)); c.vx = c.vy = c.vr = c.vs = 0;
-          return;
-        }
-        var ax = (c.tx - c.x) * 95 - c.vx * 15, lift = over === c ? Math.max(0, c.ty + c.h * S1 * (small ? 1.3 : 1.5) + 14 - H) : 0, ay = (c.ty - lift - c.y) * 105 - c.vy * 14, grow = over === c ? (small ? 1.3 : 1.5) : 1;
-        c.vx += ax * dt; c.vy += ay * dt; c.x += c.vx * dt; c.y += c.vy * dt;
-        c.vs += ((S1 * grow - c.s) * 130 - c.vs * 19) * dt; c.s += c.vs * dt;
-        var rest = over === c ? 0 : Math.sin(clock * 0.95 + i * 1.7) * 0.016 + (i % 2 ? 0.012 : -0.014);
-        c.vr += ((rest - c.r) * 34 - c.vr * 3.4 + Math.max(-26, Math.min(26, ax * 0.0032))) * dt; c.r += c.vr * dt;
-      });
-    }
-    function paint() {
-      var k = hung ? 1 : Math.max(0, Math.min(1, (clock - T_THREAD) / 0.62)); k = k * k * (3 - 2 * k);
-      var pts = [box._ends[0]].concat(live.map(function (c) { return [c.x, c.y]; }), [box._ends[1]]);
-      if (box._turn) pts.splice(3, 0, box._turn);
-      line.setAttribute('d', curve(pts)); line.style.strokeDashoffset = 1 - k;
-      live.forEach(function (c) {
-        c.el.style.transform = 'translate3d(' + (c.x - PW / 2).toFixed(2) + 'px,' + c.y.toFixed(2) + 'px,0) rotate(' + c.r.toFixed(4) + 'rad) scale(' + c.s.toFixed(4) + ')';
-        var pass = k >= (c.i2 + 1) / (show + 1) - 0.04; c.pop += ((pass ? 1 : 0) - c.pop) * 0.28;
-        c.pin.setAttribute('transform', 'translate(' + c.x.toFixed(1) + ' ' + c.y.toFixed(1) + ') scale(' + (c.pop * (1 + Math.sin(c.pop * Math.PI) * 0.8)).toFixed(3) + ')');
-      });
-    }
-    var prev = null, seen = true, going = false;
-    function frame(now) {
-      var dt = prev === null ? 0.016 : Math.min(0.05, (now - prev) / 1000) * rate; prev = now;
-      for (var n = Math.max(1, Math.ceil(dt / 0.008)), i = 0; i < n; i++) step(dt / n);
-      paint();
-      if (!released && clock > T_PULL + 0.08) { released = true; releaseLoader(); }
-      if (!hung && clock > T_PULL + 0.5) { hung = true; rate = 1; quiet(); box.classList.add('is-hung'); }
-      if (seen) requestAnimationFrame(frame); else going = false;
-    }
-    function run() { if (going || reduceMotion) return; going = true; prev = null; requestAnimationFrame(frame); }
-    // scrolling, tapping or a key press hurries the opening along
-    var hurry = function () { rate = 2.6; }, inputs = ['wheel', 'pointerdown', 'touchmove', 'keydown'];
-    function quiet() { inputs.forEach(function (n) { window.removeEventListener(n, hurry); }); }
-    function rest() { hung = true; live.forEach(function (c, i) { c.x = c.tx; c.y = c.ty; c.s = S1; c.r = i % 2 ? 0.012 : -0.014; c.pop = 1; c.vx = c.vy = c.vs = c.vr = 0; }); paint(); box.classList.add('is-hung'); }
-    var begun = false;
-    function begin() {
-      if (begun) return; begun = true;
-      live = layout();
-      var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
-      if (reduceMotion || location.hash || (nav && nav.type === 'back_forward')) { clock = 9; rest(); released = true; releaseLoader(); }
-      else inputs.forEach(function (n) { window.addEventListener(n, hurry, { passive: true }); });
-      if (!hung) { step(0.001); paint(); }
-      box.classList.add('is-in'); run();
-    }
-    if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('800 100px "Archivo"'), document.fonts.load('500 12px "IBM Plex Mono"')]).then(begin, begin); else begin();
-    setTimeout(begin, 1200);
-    // a passing cursor stirs the papers; pointing at one brings it closer
-    var lx = null;
-    hero.addEventListener('pointermove', function (e) {
-      if (!hung) return; var r = hero.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, v = lx === null ? 0 : Math.max(-40, Math.min(40, x - lx)); lx = x;
-      live.forEach(function (c) { var dx = x - c.x, dy = y - (c.y + c.h * c.s / 2); if (over !== c) c.vr -= v * 0.012 * Math.exp(-(dx * dx + dy * dy) / 26000); });
-    }, { passive: true });
-    cards.forEach(function (c) {
-      var on = function () { if (hung) { over = c; c.el.style.zIndex = 3; } }, off = function () { if (over === c) over = null; c.el.style.zIndex = ''; };
-      c.el.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') on(); }); c.el.addEventListener('pointerleave', off); c.el.addEventListener('focus', on); c.el.addEventListener('blur', off);
-    });
-    if ('IntersectionObserver' in window) new IntersectionObserver(function (en) { seen = en[0].isIntersecting; if (seen && begun) run(); }).observe(hero);
-    var lastW = window.innerWidth, to = null;
-    window.addEventListener('resize', function () { clearTimeout(to); to = setTimeout(function () { if (!begun || (window.innerWidth === lastW && small)) return; lastW = window.innerWidth; live = layout(); rest(); buildThread(); }, 180); });
-  })();
-
   /* ---------- cursor ---------- */
   var cur = $('#cursor');
   if (cur && window.matchMedia('(hover: hover) and (pointer: fine)').matches && !reduceMotion) {
@@ -1282,14 +1112,14 @@
   var booted = false;
   function boot() {
     if (booted) return; booted = true;
-    if (!reduceMotion) { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; window.scrollTo(0, 0); lockScroll(); introInput(true); }
+    if (!reduceMotion && !location.hash) { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; window.scrollTo(0, 0); }
     retone(); fitNames(); buildThread(); collectFloaters(); drawParallax();
-    afterLoader(function () {
-      introBoost = 0;                                            // scrolls made during the signature don't rush the thread
-      if (!reduceMotion) setTimeout(function () { if (!heroDrawn) endIntro(); }, 7000);
-      requestAnimationFrame(function () { root.classList.add('is-loaded');
-        // the hero's small print sits below the reveal margin on short screens; show it with the headline
-        $$('.hero .reveal').forEach(function (el, i) { setTimeout(function () { el.classList.add('is-in'); }, 700 + i * 120); }); setTimeout(buildThread, 1500); setTimeout(function () { introThread(); drawSkillmap(); drawFigures(); }, 650); });
+    requestAnimationFrame(function () {
+      root.classList.add('is-loaded');                           // the name comes into focus
+      // the hero's small print sits below the reveal margin on short screens; show it with the headline
+      $$('.hero .reveal').forEach(function (el, i) { setTimeout(function () { el.classList.add('is-in'); }, 700 + i * 120); });
+      // then the thread sets off from the RC dot
+      setTimeout(function () { heroDrawn = true; buildThread(); drawThread(); drawSkillmap(); drawFigures(); }, 1100);
     });
   }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(boot); else boot();
