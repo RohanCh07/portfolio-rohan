@@ -1136,8 +1136,8 @@
     var sig = $('.loader-signature', loader), paths = $$('path', sig);
     // on tall screens the surname goes on its own line, so the hand stays large
     if (window.innerHeight > window.innerWidth) {
-      sig.setAttribute('viewBox', '280 180 600 790');
-      $('.loader-signature__last', sig).setAttribute('transform', 'translate(-440 410)');
+      sig.setAttribute('viewBox', '165 190 710 700');
+      $('.loader-signature__last', sig).setAttribute('transform', 'translate(-400 375)');
     }
     var m = sig.getScreenCTM(), scale = (m && m.a) || 1;
     // A hand slows down in tight curves and speeds up on long sweeps (speed ~ radius^1/3).
@@ -1152,7 +1152,7 @@
         // stretches beyond the edges of the screen take no time
         w.push(w[i - 1] + (m && (sx < -10 || sx > window.innerWidth + 10) && p.parentNode.getAttribute('transform') === null ? 0.001 : 0.5 + Math.min(1.3, Math.pow(turn, 1 / 3) * 1.15)));
       }
-      p.style.strokeWidth = ((window.innerWidth > 760 ? 2 : 1.7) / scale).toFixed(3);
+      p.style.strokeWidth = ((window.innerWidth > 760 ? 2.2 : 1.7) / scale).toFixed(3);
       p.style.strokeDasharray = len + ' ' + (len + 10);
       p.style.strokeDashoffset = len;
       return { p: p, len: len, n: n, w: w, cost: w[n], i: 0 };
