@@ -476,6 +476,7 @@
     var tg = mk('g', { mask: 'url(#threadText)' });
     while (svg.firstChild) tg.appendChild(svg.firstChild);
     tdefs.appendChild(tmask); svg.appendChild(tdefs); svg.appendChild(tg);
+    inkThread(svg, tdefs, mRect, H);
     T = { textMask: tmask, heroEnd: heroEnd, front: front, gaps: geo.gaps, path: path, total: total, lens: lens, maxY: maxY, xs: xs, ys: ys, step: step, nodes: nodes, head: head, ring: ring,
           bands: bandEls, bandEnd: bandEnd, figs: figs.filter(function (f) { return f.start != null; }), figById: figById, pull: pullPath, pieces: pieces, mainTop: mRect.top + window.scrollY };
     if (threadNow > total) threadNow = total;
@@ -507,6 +508,26 @@
     var a = (probe.getBoundingClientRect().top - rg.getBoundingClientRect().top) / 100;
     box.remove();
     return (ascents[key] = a > 0 && a < 2 ? a : 0.9);
+  }
+  // the sections have different grounds, so the thread changes colour with them: each section (and the
+  // projects board) names its own in --thread, and one page-high gradient with hard stops carries them
+  function inkThread(svg, defs, mRect, H) {
+    var ink = function (el) { return getComputedStyle(el).getPropertyValue('--thread').trim() || '#FF5400'; };
+    var grad = mk('linearGradient', { id: 'threadInk', gradientUnits: 'userSpaceOnUse', x1: 0, y1: 0, x2: 0, y2: H });
+    var stop = function (y, c) { grad.appendChild(mk('stop', { offset: (Math.max(0, Math.min(H, y)) / H).toFixed(5), 'stop-color': c })); };
+    $$('.band').forEach(function (b) {
+      if (!b.getClientRects().length) return;
+      var br = b.getBoundingClientRect(), c = ink(b), y0 = br.top - mRect.top, y1 = br.bottom - mRect.top;
+      stop(y0, c);
+      $$('.board', b).forEach(function (bd) {
+        var r = bd.getBoundingClientRect(), c2 = window.innerWidth <= 900 ? c : ink(bd);
+        stop(r.top - mRect.top, c); stop(r.top - mRect.top, c2); stop(r.bottom - mRect.top, c2); stop(r.bottom - mRect.top, c);
+      });
+      stop(y1, c);
+    });
+    defs.appendChild(grad);
+    $$('.thread__path, .thread__ring, .thread__node', svg).forEach(function (n) { n.style.stroke = 'url(#threadInk)'; });
+    $$('.thread__core, .thread__head', svg).forEach(function (n) { n.style.fill = 'url(#threadInk)'; });
   }
   function maskText() {
     if (!T || !T.textMask || !main) return;

@@ -5,7 +5,7 @@
 
 /* ==========================================================================
    Rohan Chauhan — portfolio
-   Black / blush bands, an orange thread through the page,
+   Blush, orange and cream bands with a thread through the page,
    giant Archivo headlines with IBM Plex Mono labels.
    ========================================================================== */
 
@@ -1857,7 +1857,83 @@ html { scrollbar-gutter: stable; }
 }
 
 /* =========================================================
-   colour details
+   colour theme: blush, orange and cream grounds; black for type, pills and the road.
+   Each section sets its ground, its accent (--signal) and the colour of its thread (--thread).
    ========================================================= */
-.tone-paper .kicker b, .board-band .kicker b { color: #B23A00; }   /* small orange type needs a deeper tone on blush */
+body { background: #F9E2E1; color: #000; }
+.tone-paper {
+  --bg: #F9E2E1; --fg: #000; --muted: #6B544F; --line: rgba(0,0,0,.2); --thread: #FF5400;
+}
+.tone-ink {
+  --bg: #FF5400; --fg: #000; --muted: #331100; --line: rgba(0,0,0,.32);
+  --sheet: #FDF8F5; --sheet-fg: #000; --sheet-line: #000; --signal: #000; --thread: #000;
+}
+
+/* 1. blush, the name in orange */
+#home { --bg: #F9E2E1; --fg: #000; --muted: #6B544F; --line: rgba(0,0,0,.2); --signal: #FF5400; --thread: #000; }
+#home .hero__title { color: #FF5400; text-shadow: none; }
+#home .thread-front .thread-front__ink path { stroke: #000; }
+#home .thread-front .thread-front__shade path { stroke-opacity: .16; }
+#home .sticker--star { fill: #000; }
+#home .sticker--star path { filter: none; }
+#home .sticker { box-shadow: 0 .4rem 0 rgba(0,0,0,.16); }
+#home .sticker--star { box-shadow: none; }
+#home .sticker--outline { border-color: #000; }
+/* 2. orange */
+#intro { --bg: #FF5400; --muted: #331100; --line: rgba(0,0,0,.32); --thread: #000; }
+#intro .w-hl { color: #FDF8F5; --signal: #000; }
+#intro .tfig__label--out { background: #000; color: #FDF8F5 !important; box-shadow: none; }
+#intro .intro__tags { --signal: #FDF8F5; }
+/* 3. cream */
+#capabilities { --bg: #FDF8F5; --fg: #000; --muted: #6B544F; --line: rgba(0,0,0,.2); --signal: #FF5400; --thread: #FF5400; }
+#capabilities .skillmap__group--ivory { background: #000; color: #FDF8F5; }
+#capabilities .toolset { background: #FF5400; }
+#capabilities .toolset__track li::before { background: #000; }
+/* 4. blush wall, orange board */
+.board { --thread: #000; background-color: #FF5400;
+  background-image: radial-gradient(rgba(0,0,0,.12) 1.2px, transparent 1.6px);
+  background-size: 22px 22px;
+  box-shadow: inset 0 0 0 12px #000, 0 26px 50px -24px rgba(90,25,0,.45); }
+.pp { box-shadow: 0 14px 22px -10px rgba(80,20,0,.5), 0 2px 3px rgba(80,20,0,.25); }
+.pp--slot { box-shadow: none; }
+.pp--slot .pp__sheet { border-color: rgba(0,0,0,.55); color: #000; }
+.pp--slot small { opacity: .8; }
+.board .bpin { --pc: #000 !important; }
+@media (max-width: 900px) { .board .pp::after { background: radial-gradient(circle at 34% 30%, rgba(255,255,255,.75) 0 14%, transparent 20%), #000; } }
+.pp--fold .pp__sheet::after { background: linear-gradient(225deg, #FF5400 0 50%, #F2D3CD 50% 100%); }
+.pp--printout .pp__sheet::before, .pp--printout .pp__sheet::after { background: radial-gradient(circle 5px at 13px 13px, #FF5400 98%, transparent) 0 0 / 26px 26px repeat-y; }
+.pp--caution .pp__sheet { background-color: #FFC7A6; }
+.cn__band { background: repeating-linear-gradient(-45deg, #000 0 14px, #FFC7A6 14px 28px); }
+.cn__verdict .is-safe { color: #FFC7A6; }
 .pp--caution .pp__hot, .cn__verdict .is-bad { color: #000; }
+/* 5. cream, with the black road */
+#experience { --bg: #FDF8F5; }
+/* 6. orange */
+#about .about__facts li { box-shadow: none; }
+#about .about__facts li.is-hot { background: #000; color: #FDF8F5; }
+
+/* header: cream pill, black buttons */
+.nav { background: #FDF8F5; border-color: rgba(0,0,0,.14); }
+.nav a { color: #000; }
+.nav a:hover { background: #000; color: #FDF8F5; }
+.nav a:hover sup { color: #FDF8F5; }
+.nav a.is-current, .nav a.is-current sup { color: #000; }
+.wordmark { background: #000; color: #FDF8F5; box-shadow: none; }
+.nav { box-shadow: 0 .3rem 0 rgba(0,0,0,.14); }
+.talk { background: #000; color: #FDF8F5; box-shadow: none; }
+.talk:hover { background: #FF5400; color: #000; }
+@media (max-width: 760px) {
+  .nav { background: #FF5400; }
+  .nav a { color: #000 !important; }
+  .nav a sup { color: #000 !important; }
+}
+
+/* small orange type needs a deeper tone on the light grounds */
+.tone-paper .kicker b, .board-band .kicker b, #capabilities .kicker b { color: #B23A00; }
+
+/* project pages */
+.study .tone-ink.study-chapter { --bg: #FDF8F5; --muted: #6B544F; --line: rgba(0,0,0,.2); --signal: #FF5400; --thread: #FF5400; }
+.study-paper { background: #F9E2E1; box-shadow: none; }
+.study-paper--next { background: #FDF8F5; }
+.study-paper .pp::before { --signal: #FF5400; }
+.thread__head { filter: none; }
