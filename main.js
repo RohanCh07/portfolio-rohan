@@ -137,7 +137,7 @@
           if (p2.line && p3 !== p2) { c2x = p2.x - (p3.x - p2.x) * 0.33 * Math.min(1, Math.hypot(p2.x - p1.x, p2.y - p1.y) / (Math.hypot(p3.x - p2.x, p3.y - p2.y) || 1)); c2y = p2.y - (p3.y - p2.y) * 0.33 * Math.min(1, Math.hypot(p2.x - p1.x, p2.y - p1.y) / (Math.hypot(p3.x - p2.x, p3.y - p2.y) || 1)); }
         }
         d.push('C' + c1x.toFixed(1) + ' ' + c1y.toFixed(1) + ' ' + c2x.toFixed(1) + ' ' + c2y.toFixed(1) + ' ' + p2.x.toFixed(1) + ' ' + p2.y.toFixed(1));
-        var px = p1.x, py = p1.y, N = 20;
+        var px = p1.x, py = p1.y, N = Math.max(20, Math.ceil(Math.hypot(p2.x - p1.x, p2.y - p1.y) / 24));   // long stretches get more samples
         for (var k = 1; k <= N; k++) {
           var t = k / N, u = 1 - t;
           var x = u * u * u * p1.x + 3 * u * u * t * c1x + 3 * u * t * t * c2x + t * t * t * p2.x;
@@ -263,6 +263,27 @@
             }
           }
           over(nStr, nStr % 2 === 0, false);
+          return;
+        }
+        if (tok === 'lane:board') {
+          // the projects board: the thread runs down the clear gap between two columns of papers,
+          // so it never crosses a paper or its text; on phones it keeps to the page margin beside the board
+          if (window.innerWidth <= 900) {
+            var bm = document.getElementById('board').getBoundingClientRect(), mx = (bm.left - mRect.left) / 2;
+            pts.push({ x: mx, y: top + 4, flag: '', line: true, band: bandIdx });
+            pts.push({ x: mx, y: bm.bottom - mRect.top + 6, flag: '', line: true, band: bandIdx });
+            return;
+          }
+          var bEl = document.getElementById('board'), stg = document.getElementById('boardStage'), cx = {};
+          $$('.pp', bEl).forEach(function (pp) { cx[Math.round(parseFloat(pp.style.left))] = pp; });
+          var xsCol = Object.keys(cx).map(Number).filter(isFinite).sort(function (m, n) { return m - n; });
+          if (xsCol.length < 2) return;
+          var lf = cx[xsCol[xsCol.length - 2]], rt = cx[xsCol[xsCol.length - 1]];
+          var br = bEl.getBoundingClientRect(), zk = parseFloat(stg.style.zoom) || 1;
+          var mid = (parseFloat(lf.style.left) + parseFloat(lf.style.width) + parseFloat(rt.style.left)) / 2;
+          var gx = br.left - mRect.left + ((parseFloat(stg.style.marginLeft) || 0) + mid) * zk;
+          pts.push({ x: gx, y: br.top - mRect.top - 6, flag: '', line: true, band: bandIdx });
+          pts.push({ x: gx, y: br.bottom - mRect.top + 6, flag: '', line: true, band: bandIdx });
           return;
         }
         if (tok.indexOf('a:') === 0) {
@@ -455,6 +476,7 @@
     var tg = mk('g', { mask: 'url(#threadText)' });
     while (svg.firstChild) tg.appendChild(svg.firstChild);
     tdefs.appendChild(tmask); svg.appendChild(tdefs); svg.appendChild(tg);
+    inkThread(svg, tdefs, mRect, H);
     T = { textMask: tmask, heroEnd: heroEnd, front: front, gaps: geo.gaps, path: path, total: total, lens: lens, maxY: maxY, xs: xs, ys: ys, step: step, nodes: nodes, head: head, ring: ring,
           bands: bandEls, bandEnd: bandEnd, figs: figs.filter(function (f) { return f.start != null; }), figById: figById, pull: pullPath, pieces: pieces, mainTop: mRect.top + window.scrollY };
     if (threadNow > total) threadNow = total;
@@ -487,6 +509,26 @@
     box.remove();
     return (ascents[key] = a > 0 && a < 2 ? a : 0.9);
   }
+  // the sections have different grounds, so the thread changes colour with them: each section (and the
+  // projects board) names its own in --thread, and one page-high gradient with hard stops carries them
+  function inkThread(svg, defs, mRect, H) {
+    var ink = function (el) { return getComputedStyle(el).getPropertyValue('--thread').trim() || '#FF5400'; };
+    var grad = mk('linearGradient', { id: 'threadInk', gradientUnits: 'userSpaceOnUse', x1: 0, y1: 0, x2: 0, y2: H });
+    var stop = function (y, c) { grad.appendChild(mk('stop', { offset: (Math.max(0, Math.min(H, y)) / H).toFixed(5), 'stop-color': c })); };
+    $$('.band').forEach(function (b) {
+      if (!b.getClientRects().length) return;
+      var br = b.getBoundingClientRect(), c = ink(b), y0 = br.top - mRect.top, y1 = br.bottom - mRect.top;
+      stop(y0, c);
+      $$('.board', b).forEach(function (bd) {
+        var r = bd.getBoundingClientRect(), c2 = window.innerWidth <= 900 ? c : ink(bd);
+        stop(r.top - mRect.top, c); stop(r.top - mRect.top, c2); stop(r.bottom - mRect.top, c2); stop(r.bottom - mRect.top, c);
+      });
+      stop(y1, c);
+    });
+    defs.appendChild(grad);
+    $$('.thread__path, .thread__ring, .thread__node', svg).forEach(function (n) { n.style.stroke = 'url(#threadInk)'; });
+    $$('.thread__core, .thread__head', svg).forEach(function (n) { n.style.fill = 'url(#threadInk)'; });
+  }
   function maskText() {
     if (!T || !T.textMask || !main) return;
     var m = T.textMask, mRect = main.getBoundingClientRect();
@@ -494,6 +536,7 @@
     while (m.firstChild) m.removeChild(m.firstChild);
     m.appendChild(mk('rect', { x: 0, y: 0, width: W, height: H, fill: 'white' }));
     var pinned = new Map(), styles = new Map();
+    // (the board is left out: the thread has its own lane there, and papers still dropping in would cut it)
     // text in fixed or sticky boxes moves against the page as it scrolls, so it can't be masked here
     function movesWithScroll(el) {
       if (!el || el === main) return false;
@@ -506,7 +549,7 @@
       acceptNode: function (n) {
         if (!n.data.trim()) return NodeFilter.FILTER_REJECT;
         var el = n.parentElement;
-        if (!el || el.closest('.thread, .thread-front, [data-wound]')) return NodeFilter.FILTER_REJECT;
+        if (!el || el.closest('.thread, .thread-front, [data-wound], #boardStage')) return NodeFilter.FILTER_REJECT;
         return NodeFilter.FILTER_ACCEPT;
       }
     });
@@ -630,8 +673,11 @@
     if (live) {
       var lo2 = 0, hi2 = T.lens.length - 1;
       while (lo2 < hi2) { var md = (lo2 + hi2) >> 1; if (T.lens[md] < drawn) lo2 = md + 1; else hi2 = md; }
-      T.head.setAttribute('cx', T.xs[lo2].toFixed(1)); T.head.setAttribute('cy', T.ys[lo2].toFixed(1));
-      T.ring.setAttribute('cx', T.xs[lo2].toFixed(1)); T.ring.setAttribute('cy', T.ys[lo2].toFixed(1));
+      // the tip glides between samples, so it always sits exactly on the end of the drawn line
+      var a2 = Math.max(0, lo2 - 1), seg = T.lens[lo2] - T.lens[a2], f2 = seg > 0 ? Math.max(0, Math.min(1, (drawn - T.lens[a2]) / seg)) : 1;
+      var hx = (T.xs[a2] + (T.xs[lo2] - T.xs[a2]) * f2).toFixed(1), hy = (T.ys[a2] + (T.ys[lo2] - T.ys[a2]) * f2).toFixed(1);
+      T.head.setAttribute('cx', hx); T.head.setAttribute('cy', hy);
+      T.ring.setAttribute('cx', hx); T.ring.setAttribute('cy', hy);
     }
     T.head.setAttribute('opacity', live ? 1 : 0);
     T.ring.setAttribute('opacity', live ? 0.55 : 0);
