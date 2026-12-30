@@ -137,7 +137,7 @@
           if (p2.line && p3 !== p2) { c2x = p2.x - (p3.x - p2.x) * 0.33 * Math.min(1, Math.hypot(p2.x - p1.x, p2.y - p1.y) / (Math.hypot(p3.x - p2.x, p3.y - p2.y) || 1)); c2y = p2.y - (p3.y - p2.y) * 0.33 * Math.min(1, Math.hypot(p2.x - p1.x, p2.y - p1.y) / (Math.hypot(p3.x - p2.x, p3.y - p2.y) || 1)); }
         }
         d.push('C' + c1x.toFixed(1) + ' ' + c1y.toFixed(1) + ' ' + c2x.toFixed(1) + ' ' + c2y.toFixed(1) + ' ' + p2.x.toFixed(1) + ' ' + p2.y.toFixed(1));
-        var px = p1.x, py = p1.y, N = 20;
+        var px = p1.x, py = p1.y, N = Math.max(20, Math.ceil(Math.hypot(p2.x - p1.x, p2.y - p1.y) / 24));   // long stretches get more samples
         for (var k = 1; k <= N; k++) {
           var t = k / N, u = 1 - t;
           var x = u * u * u * p1.x + 3 * u * u * t * c1x + 3 * u * t * t * c2x + t * t * t * p2.x;
@@ -212,8 +212,7 @@
     bandEls.forEach(function (band, bandIdx) {
       var r = band.getBoundingClientRect();
       var top = r.top - mRect.top, h = r.height;
-      // the hero keeps its wide route on a phone held sideways
-      var narrow = window.innerWidth <= 1100 && !(band.id === 'home' && window.innerWidth > window.innerHeight * 1.2);
+      var narrow = window.innerWidth <= 1100;
       var spec = (narrow && band.dataset.threadMobile) || band.dataset.thread || PROJECT_PATTERNS[projIdx++ % 2];
       spec.trim().split(/\s+/).forEach(function (tok) {
         var pt;
@@ -266,6 +265,27 @@
           over(nStr, nStr % 2 === 0, false);
           return;
         }
+        if (tok === 'lane:board') {
+          // the projects board: the thread runs down the clear gap between two columns of papers,
+          // so it never crosses a paper or its text; on phones it keeps to the page margin beside the board
+          if (window.innerWidth <= 900) {
+            var bm = document.getElementById('board').getBoundingClientRect(), mx = (bm.left - mRect.left) / 2;
+            pts.push({ x: mx, y: top + 4, flag: '', line: true, band: bandIdx });
+            pts.push({ x: mx, y: bm.bottom - mRect.top + 6, flag: '', line: true, band: bandIdx });
+            return;
+          }
+          var bEl = document.getElementById('board'), stg = document.getElementById('boardStage'), cx = {};
+          $$('.pp', bEl).forEach(function (pp) { cx[Math.round(parseFloat(pp.style.left))] = pp; });
+          var xsCol = Object.keys(cx).map(Number).filter(isFinite).sort(function (m, n) { return m - n; });
+          if (xsCol.length < 2) return;
+          var lf = cx[xsCol[xsCol.length - 2]], rt = cx[xsCol[xsCol.length - 1]];
+          var br = bEl.getBoundingClientRect(), zk = parseFloat(stg.style.zoom) || 1;
+          var mid = (parseFloat(lf.style.left) + parseFloat(lf.style.width) + parseFloat(rt.style.left)) / 2;
+          var gx = br.left - mRect.left + ((parseFloat(stg.style.marginLeft) || 0) + mid) * zk;
+          pts.push({ x: gx, y: br.top - mRect.top - 6, flag: '', line: true, band: bandIdx });
+          pts.push({ x: gx, y: br.bottom - mRect.top + 6, flag: '', line: true, band: bandIdx });
+          return;
+        }
         if (tok.indexOf('a:') === 0) {
           // a:elementId:fx,fy[,flag] — a point relative to an element's box
           var bits = tok.split(':'), target = document.getElementById(bits[1]);
@@ -276,8 +296,6 @@
           var p = tok.split(',');
           pt = { x: parseFloat(p[0]) * W, y: top + parseFloat(p[1]) * h, flag: p[2] || '' };
         }
-        // 'o': from here to the next point the thread passes in front of that word's letters
-        if (pt.flag === 'o') { pt.flag = ''; pt.over = (target.closest('[data-wound]') || target).id; }
         var last = pts[pts.length - 1];
         if (last && Math.abs(last.y - pt.y) < 2 && Math.abs(last.x - pt.x) < 2) return; // band seams
         pt.band = bandIdx;
@@ -416,19 +434,9 @@
     $$('.thread-front').forEach(function (n) { n.remove(); });
     // a wound stretch: the thread itself sits behind the letters (so they hide the back passes),
     // and a copy in a layer above them shows only the front passes, with a soft shadow on the letters
-    // stretches flagged 'o' work the same way, without the shadow
-    var overs = {};
-    pts.forEach(function (p, i) {
-      var nx = pts[i + 1];
-      if (!p.over || p.len == null || !nx || nx.len == null) return;
-      var run = [];
-      for (var oi = idxAt(p.len); oi < xs.length && lens[oi] <= nx.len; oi++) run.push({ x: xs[oi], y: ys[oi], len: lens[oi] });
-      (overs[p.over] = overs[p.over] || []).push(run);
-    });
-    Object.keys(overs).forEach(function (id) { wraps.push({ el: id, runs: overs[id] }); });
     wraps.forEach(function (wr, wi) {
       var wel = document.getElementById(wr.el), host = wel && (wel.closest('.band__inner') || wel.parentElement);
-      var wp = wr.runs ? [].concat.apply([], wr.runs) : pts.filter(function (q) { return q.wrap === wi; });
+      var wp = pts.filter(function (q) { return q.wrap === wi; });
       if (!host || wp.length < 2) return;
       var hr = host.getBoundingClientRect();
       if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
@@ -443,8 +451,8 @@
         if (run.length > 1) fmask.appendChild(mk('path', { d: 'M' + run.map(function (q) { return q.x.toFixed(1) + ' ' + q.y.toFixed(1); }).join(' L'), fill: 'none', style: 'stroke:#fff;stroke-width:9px;stroke-linecap:round', 'stroke-width': 9 }));
         run = [];
       };
-      if (wr.runs) wr.runs.forEach(function (rn) { run = rn; flush(); });
-      else { wp.forEach(function (q) { if (q.z > 0.02) run.push(q); else flush(); }); flush(); }
+      wp.forEach(function (q) { if (q.z > 0.02) run.push(q); else flush(); });
+      flush();
       var blur = mk('filter', { id: fid, x: '-10%', y: '-10%', width: '120%', height: '120%' });
       blur.appendChild(mk('feGaussianBlur', { stdDeviation: 2.2 }));
       defs.appendChild(fmask); defs.appendChild(blur); fsvg.appendChild(defs);
@@ -453,14 +461,13 @@
       var wStart = wp[0].len || 0, wEnd = wp[wp.length - 1].len || 0;
       pieces.forEach(function (pc) {
         if (pc.end < wStart || pc.start > wEnd) return;
-        (wr.runs ? [fg] : [shade, fg]).forEach(function (g) {
+        [shade, fg].forEach(function (g) {
           var c = mk('path', { d: pc.el.getAttribute('d'), pathLength: pc.len.toFixed(2) });
           c.style.strokeDasharray = pc.len + ' ' + pc.len; c.style.strokeDashoffset = pc.el.style.strokeDashoffset;
           g.appendChild(c); front.push({ el: c, start: pc.start, len: pc.len });
         });
       });
-      if (!wr.runs) fsvg.appendChild(shade);
-      fsvg.appendChild(fg);
+      fsvg.appendChild(shade); fsvg.appendChild(fg);
       host.appendChild(fsvg);
     });
     // the thread never runs across text: everything it draws sits in one group, masked wherever
@@ -508,6 +515,7 @@
     while (m.firstChild) m.removeChild(m.firstChild);
     m.appendChild(mk('rect', { x: 0, y: 0, width: W, height: H, fill: 'white' }));
     var pinned = new Map(), styles = new Map();
+    // (the board is left out: the thread has its own lane there, and papers still dropping in would cut it)
     // text in fixed or sticky boxes moves against the page as it scrolls, so it can't be masked here
     function movesWithScroll(el) {
       if (!el || el === main) return false;
@@ -520,7 +528,7 @@
       acceptNode: function (n) {
         if (!n.data.trim()) return NodeFilter.FILTER_REJECT;
         var el = n.parentElement;
-        if (!el || el.closest('.thread, .thread-front, [data-wound]')) return NodeFilter.FILTER_REJECT;
+        if (!el || el.closest('.thread, .thread-front, [data-wound], #boardStage')) return NodeFilter.FILTER_REJECT;
         return NodeFilter.FILTER_ACCEPT;
       }
     });
@@ -559,7 +567,7 @@
   // down the screen, so its tip is always in view and stops the moment you stop.
   // (Lenis already smooths the scroll, so this needs no extra easing.)
   var READ = 0.68;
-  var threadNow = 0, threadGoal = 0;
+  var threadNow = 0, threadGoal = 0, intro = null;
   var easeInOut = function (t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; };
   function lengthAtScreenLine() {
     var readY = window.scrollY + window.innerHeight * READ - T.mainTop;
@@ -572,35 +580,69 @@
     var y0 = M[lo - 1], y1 = M[lo];
     return T.lens[lo - 1] + (T.lens[lo] - T.lens[lo - 1]) * (readY - y0) / Math.max(0.0001, y1 - y0);
   }
-  // The tip moves like a pen, not like a scrollbar. On the first screen it draws at one steady speed.
-  // While scrolling it eases towards the screen line under a speed limit, so long horizontal runs and
-  // loops are drawn instead of appearing at once. It only goes faster when it would leave the screen.
-  var HERO_SPEED = 870, SCROLL_SPEED = 2600;                     // px per second
-  var stepping = false, lastStep = 0, speed = 0, pulling = false, heroDrawn = false;
+  // The tip follows the scroll, but never faster than a pen could move: long horizontal runs
+  // (like the route around the capabilities heading) draw across instead of appearing at once.
+  var PEN_SPEED = 2.1;                                           // px per millisecond
+  var stepping = false, lastStep = 0, pulling = false;
   function drawThread() {
-    if (!T || reduceMotion || !heroDrawn) return;                // nothing until the name is in
-    threadGoal = Math.max(lengthAtScreenLine(), T.heroEnd || 0);
-    if (!pulling && !stepping && threadGoal !== threadNow) { stepping = true; lastStep = performance.now(); requestAnimationFrame(stepThread); }
-  }
-  function tipY() {
-    var lo = 0, hi = T.lens.length - 1;
-    while (lo < hi) { var md = (lo + hi) >> 1; if (T.lens[md] < threadNow) lo = md + 1; else hi = md; }
-    return T.ys[lo];
+    if (!T || reduceMotion) return;
+    if (!root.classList.contains('is-loaded')) return;          // wait for the opening signature
+    threadGoal = Math.max(lengthAtScreenLine(), heroDrawn && T.heroEnd ? T.heroEnd : 0);
+    if (intro || pulling) return;                                // opening glide / plug being pulled
+    if (!heroDrawn && !reduceMotion) return;                     // nothing until the opening draw starts from the RC dot
+    threadNow = threadGoal;
+    paintThread(threadNow);
+    drawSkillmap();
   }
   function stepThread(now) {
-    if (!T || pulling) { stepping = false; speed = 0; return; }
-    var dt = Math.min(0.05, Math.max(0.001, (now - lastStep) / 1000)), diff = threadGoal - threadNow, vh = window.innerHeight, limit; lastStep = now;
-    if (window.scrollY < 40 && threadNow < T.heroEnd) limit = HERO_SPEED;
-    else {
-      var y = tipY() + T.mainTop - window.scrollY, off = diff > 0 ? vh * 0.16 - y : y - vh * 0.92;
-      limit = SCROLL_SPEED + Math.max(0, off) * 16;
+    if (!T || pulling) { stepping = false; return; }
+    var dt = Math.min(48, Math.max(1, now - lastStep)); lastStep = now;
+    var diff = threadGoal - threadNow;
+    // pen speed for ordinary gaps (e.g. a long horizontal run); big jumps (nav links, back to top) catch up fast
+    var maxStep = PEN_SPEED * dt + Math.max(0, Math.abs(diff) - window.innerHeight * 1.6) * 0.18;
+    threadNow = Math.abs(diff) <= maxStep ? threadGoal : threadNow + (diff > 0 ? maxStep : -maxStep);
+    paintThread(threadNow);
+    drawSkillmap();
+    if (threadNow !== threadGoal) requestAnimationFrame(stepThread); else stepping = false;
+  }
+  // once, after the signature: glide the hero's stretch in, then hand over to the scroll
+  var heroDrawn = false, introBoost = 0, introGuard = null;
+  // The opening: the page stays put while the thread draws down from the RC dot (3 s on its own).
+  // Scrolling during it doesn't move the page; it pushes the thread down faster instead.
+  // Once the thread reaches the end of the first screen, normal scrolling takes over.
+  function introInput(on) {
+    var lastY = null;
+    var wheel = function (e) { e.preventDefault(); if (e.deltaY > 0) introBoost += Math.min(400, e.deltaY) * 2.2; };
+    var tStart = function (e) { lastY = e.touches[0].clientY; };
+    var tMove = function (e) { e.preventDefault(); var y = e.touches[0].clientY; if (lastY !== null && lastY > y) introBoost += (lastY - y) * 3; lastY = y; };
+    var key = function (e) { if (['ArrowDown', 'PageDown', ' ', 'End', 'Spacebar'].indexOf(e.key) !== -1) { e.preventDefault(); introBoost += 450; } };
+    if (on) {
+      introGuard = { wheel: wheel, tStart: tStart, tMove: tMove, key: key };
+      window.addEventListener('wheel', wheel, { passive: false });
+      window.addEventListener('touchstart', tStart, { passive: true });
+      window.addEventListener('touchmove', tMove, { passive: false });
+      window.addEventListener('keydown', key);
+    } else if (introGuard) {
+      window.removeEventListener('wheel', introGuard.wheel, { passive: false });
+      window.removeEventListener('touchstart', introGuard.tStart, { passive: true });
+      window.removeEventListener('touchmove', introGuard.tMove, { passive: false });
+      window.removeEventListener('keydown', introGuard.key);
+      introGuard = null;
     }
-    var want = Math.max(-limit, Math.min(limit, diff * 5));
-    speed += (want - speed) * (1 - Math.exp(-dt * 10));
-    var move = speed * dt;
-    threadNow = Math.abs(diff) < 0.8 || (move * diff > 0 && Math.abs(move) >= Math.abs(diff)) ? threadGoal : threadNow + move;
-    paintThread(threadNow); drawSkillmap(); drawFigures();
-    if (threadNow !== threadGoal) requestAnimationFrame(stepThread); else { stepping = false; speed = 0; }
+  }
+  function endIntro() { intro = null; heroDrawn = true; introInput(false); unlockScroll(); drawThread(); }
+  function introThread() {
+    if (!T || reduceMotion) { heroDrawn = true; introInput(false); unlockScroll(); return; }
+    intro = { start: performance.now(), dur: 3000 };
+    (function frame(now) {
+      if (!T) { endIntro(); return; }
+      var end = T.heroEnd || lengthAtScreenLine();
+      var k = Math.min(1, (now - intro.start) / intro.dur);
+      threadNow = Math.min(end, Math.max(threadNow, end * k + introBoost));
+      paintThread(threadNow);
+      if (threadNow < end - 0.5) requestAnimationFrame(frame);
+      else endIntro();
+    })(intro.start);
   }
   function paintThread(drawn) {
     setDrawn(drawn);
@@ -610,8 +652,11 @@
     if (live) {
       var lo2 = 0, hi2 = T.lens.length - 1;
       while (lo2 < hi2) { var md = (lo2 + hi2) >> 1; if (T.lens[md] < drawn) lo2 = md + 1; else hi2 = md; }
-      T.head.setAttribute('cx', T.xs[lo2].toFixed(1)); T.head.setAttribute('cy', T.ys[lo2].toFixed(1));
-      T.ring.setAttribute('cx', T.xs[lo2].toFixed(1)); T.ring.setAttribute('cy', T.ys[lo2].toFixed(1));
+      // the tip glides between samples, so it always sits exactly on the end of the drawn line
+      var a2 = Math.max(0, lo2 - 1), seg = T.lens[lo2] - T.lens[a2], f2 = seg > 0 ? Math.max(0, Math.min(1, (drawn - T.lens[a2]) / seg)) : 1;
+      var hx = (T.xs[a2] + (T.xs[lo2] - T.xs[a2]) * f2).toFixed(1), hy = (T.ys[a2] + (T.ys[lo2] - T.ys[a2]) * f2).toFixed(1);
+      T.head.setAttribute('cx', hx); T.head.setAttribute('cy', hy);
+      T.ring.setAttribute('cx', hx); T.ring.setAttribute('cy', hy);
     }
     T.head.setAttribute('opacity', live ? 1 : 0);
     T.ring.setAttribute('opacity', live ? 0.55 : 0);
@@ -933,11 +978,39 @@
 
   /* ---------- skills ticker lives on the first screen only; the menu slides up once it has scrolled away ---------- */
   var tickerEl = $('.ticker'), headerEl = $('#header');
-  if (headerEl && (tickerEl || document.body.classList.contains('home'))) {
-    var tickerCheck = function () { headerEl.classList.toggle('is-past-ticker', window.scrollY > (tickerEl ? tickerEl.offsetHeight : 24)); };
+  if (tickerEl && headerEl) {
+    var tickerCheck = function () { headerEl.classList.toggle('is-past-ticker', window.scrollY > tickerEl.offsetHeight); };
     window.addEventListener('scroll', tickerCheck, { passive: true }); tickerCheck();
   }
 
+  /* ---------- hero stickers: drag them around (mouse / pen); the thread re-routes on drop ---------- */
+  var stickers = $$('.sticker');
+  if (false) {   // stickers are fixed in place now
+    stickers.forEach(function (st) {
+      st.setAttribute('data-cursor', 'Drag');
+      var sx = 0, sy = 0, ox = 0, oy = 0, drag = false;
+      st.addEventListener('pointerdown', function (e) {
+        if (e.button !== 0) return;
+        e.preventDefault(); drag = true; st.classList.add('is-settled', 'is-dragging'); st.classList.remove('is-dropped');
+        sx = e.clientX; sy = e.clientY;
+        ox = parseFloat(st.style.getPropertyValue('--dx')) || 0; oy = parseFloat(st.style.getPropertyValue('--dy')) || 0;
+        st.setPointerCapture(e.pointerId);
+      });
+      st.addEventListener('pointermove', function (e) {
+        if (!drag) return;
+        st.style.setProperty('--dx', (ox + e.clientX - sx) + 'px');
+        st.style.setProperty('--dy', (oy + e.clientY - sy) + 'px');
+      });
+      var drop = function () {
+        if (!drag) return; drag = false;
+        st.classList.remove('is-dragging'); void st.offsetWidth; st.classList.add('is-dropped');
+        setTimeout(buildThread, 420);   // let the wobble finish, then route the thread through the new spot
+      };
+      st.addEventListener('pointerup', drop); st.addEventListener('pointercancel', drop);
+    });
+  }
+  // after the entrance pop-in, drop the stagger delays so hover / drag feel instant
+  setTimeout(function () { stickers.forEach(function (st) { st.classList.add('is-settled'); }); }, 3200);
 
   /* ---------- project worlds: ink drawings draw themselves in as they scroll into view ---------- */
   (function () {
@@ -1083,6 +1156,73 @@
     window.addEventListener('scroll', fbarCheck, { passive: true }); fbarCheck();
   }
 
+  /* ---------- page start (no loader: the hero blurs in as soon as fonts are ready) ---------- */
+  /* ---------- opening signature (pen writes the name, then the curtain lifts) ---------- */
+  var loaderDone = false, loaderWaiters = [];
+  function afterLoader(fn) { if (loaderDone) fn(); else loaderWaiters.push(fn); }
+  function releaseLoader() { if (loaderDone) return; loaderDone = true; loaderWaiters.splice(0).forEach(function (f) { f(); }); }
+  var scrollLocked = false;
+  function lockScroll() { scrollLocked = true; root.classList.add('is-locked'); if (lenis) lenis.stop(); }
+  function unlockScroll() { if (!scrollLocked) return; scrollLocked = false; root.classList.remove('is-locked'); if (lenis) lenis.start(); setTimeout(function () { if (T) buildThread(); }, 60); }
+  (function runLoader() {
+    var loader = $('#loader');
+    if (!loader) { releaseLoader(); return; }
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    window.scrollTo(0, 0);
+    lockScroll();
+    var sigSvg = $('.loader-signature', loader), pen = $('.loader-pen', loader), paths = $$('path', sigSvg);
+    var power3 = function (t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+    if (reduceMotion) {
+      paths.forEach(function (p) { p.style.opacity = 1; p.style.strokeWidth = '1.6'; });
+      setTimeout(function () { loader.style.transition = 'opacity .18s'; loader.style.opacity = 0; releaseLoader(); unlockScroll(); setTimeout(function () { loader.hidden = true; }, 220); }, 300);
+      return;
+    }
+    // stroke stays a hair-thin 2.2px on screen whatever the signature's scale
+    var vb = sigSvg.viewBox.baseVal, scale = sigSvg.getBoundingClientRect().width / vb.width || 1;
+    var lens = paths.map(function (p) { return p.getTotalLength(); });
+    var kinds = paths.map(function (p) { return p.getAttribute('data-kind') || 'letter'; });
+    var bodyLen = 0; kinds.forEach(function (k, i) { if (k !== 'lead') bodyLen += lens[i]; });
+    // timeline (ms): a beat, the lead-in, then every stroke at one steady pen speed
+    var t = 180, plan = [];
+    paths.forEach(function (p, i) {
+      p.style.strokeWidth = (2.2 / scale).toFixed(3);
+      p.style.strokeDasharray = lens[i] + ' ' + lens[i];
+      p.style.strokeDashoffset = lens[i];
+      if (i > 0) {
+        var a = paths[i - 1].getPointAtLength(lens[i - 1]), b = p.getPointAtLength(0);
+        if (Math.hypot(a.x - b.x, a.y - b.y) > 12) t += 12;          // pen lifts and moves to the next stroke
+      }
+      var dur = kinds[i] === 'lead' ? 350 : 2100 * lens[i] / (bodyLen || 1);
+      plan.push({ p: p, t0: t, dur: dur, len: lens[i] });
+      t += dur;
+    });
+    var penOff = t, slideAt = t + 120 + 250, SLIDE = 720, start = null, revealed = false;
+    function frame(now) {
+      if (start === null) start = now;
+      var el = now - start, tip = null;
+      plan.forEach(function (s) {
+        if (el < s.t0) return;
+        var k = Math.min(1, (el - s.t0) / s.dur);
+        s.p.style.opacity = 1;
+        s.p.style.strokeDashoffset = (s.len * (1 - k)).toFixed(2);
+        if (k < 1) tip = s.p.getPointAtLength(s.len * k);
+      });
+      if (pen) {
+        if (tip && el < penOff) { pen.setAttribute('cx', tip.x.toFixed(1)); pen.setAttribute('cy', tip.y.toFixed(1)); pen.style.opacity = 1; }
+        else pen.style.opacity = 0;
+      }
+      if (el >= slideAt) {
+        var e = power3(Math.min(1, (el - slideAt) / SLIDE));
+        loader.style.transform = 'translate3d(0,' + (-100 * e).toFixed(3) + '%,0)';
+        if (!revealed && e >= 0.6) { revealed = true; releaseLoader(); }
+        if (e >= 1) { loader.hidden = true; return; }
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  })();
+
+
   /* ---------- cursor ---------- */
   var cur = $('#cursor');
   if (cur && window.matchMedia('(hover: hover) and (pointer: fine)').matches && !reduceMotion) {
@@ -1112,14 +1252,12 @@
   var booted = false;
   function boot() {
     if (booted) return; booted = true;
-    if (!reduceMotion && !location.hash) { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; window.scrollTo(0, 0); }
+    if (!reduceMotion) { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; window.scrollTo(0, 0); lockScroll(); introInput(true); setTimeout(function () { if (!heroDrawn) endIntro(); }, 7000); }
     retone(); fitNames(); buildThread(); collectFloaters(); drawParallax();
-    requestAnimationFrame(function () {
-      root.classList.add('is-loaded');                           // the name comes into focus
-      // the hero's small print sits below the reveal margin on short screens; show it with the headline
-      $$('.hero .reveal').forEach(function (el, i) { setTimeout(function () { el.classList.add('is-in'); }, 700 + i * 120); });
-      // then the thread sets off from the RC dot
-      setTimeout(function () { heroDrawn = true; buildThread(); drawThread(); drawSkillmap(); drawFigures(); }, 1100);
+    afterLoader(function () {
+      requestAnimationFrame(function () { root.classList.add('is-loaded');
+        // the hero's small print sits below the reveal margin on short screens; show it with the headline
+        $$('.hero .reveal').forEach(function (el, i) { setTimeout(function () { el.classList.add('is-in'); }, 700 + i * 120); }); setTimeout(buildThread, 1500); setTimeout(function () { introThread(); drawSkillmap(); drawFigures(); }, 1100); });
     });
   }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(boot); else boot();

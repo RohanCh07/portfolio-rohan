@@ -74,14 +74,14 @@
     ]
   }
   </script>
-  <meta name="theme-color" content="#050505">
+  <meta name="theme-color" content="#000000">
   <meta name="color-scheme" content="light">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="assets/favicon-32.png" sizes="32x32">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="preload" href="assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/ibm-plex-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=dd22ea22">
+  <link rel="stylesheet" href="style.css?v=71a28788">
   <script>
     (function () {
       var d = document.documentElement;
@@ -90,10 +90,13 @@
     })();
   </script>
 </head>
-<body class="home">
+<body>
   <a class="skip" href="#projects">Skip to projects</a>
 
   
+  <div class="ticker" aria-label="Skills">
+    <div class="ticker__track mono"><div class="ticker__run"><span>Python</span><i>✦</i><span>FastAPI</span><i>✦</i><span>REST APIs</span><i>✦</i><span>Kafka</span><i>✦</i><span>PostgreSQL</span><i>✦</i><span>MongoDB</span><i>✦</i><span>MySQL</span><i>✦</i><span>RAG</span><i>✦</i><span>LangGraph</span><i>✦</i><span>LLMs</span><i>✦</i><span>OCR</span><i>✦</i><span>vLLM</span><i>✦</i><span>Docker</span><i>✦</i><span>Git</span><i>✦</i><span>Data pipelines</span><i>✦</i><span>Pandas</span><i>✦</i></div><div class="ticker__run" aria-hidden="true"><span>Python</span><i>✦</i><span>FastAPI</span><i>✦</i><span>REST APIs</span><i>✦</i><span>Kafka</span><i>✦</i><span>PostgreSQL</span><i>✦</i><span>MongoDB</span><i>✦</i><span>MySQL</span><i>✦</i><span>RAG</span><i>✦</i><span>LangGraph</span><i>✦</i><span>LLMs</span><i>✦</i><span>OCR</span><i>✦</i><span>vLLM</span><i>✦</i><span>Docker</span><i>✦</i><span>Git</span><i>✦</i><span>Data pipelines</span><i>✦</i><span>Pandas</span><i>✦</i></div></div>
+  </div>
   <header class="site-header" id="header">
     <a class="wordmark" href="#top" aria-label="Rohan Chauhan, back to top">RC</a>
     <nav class="nav" id="nav" aria-label="Sections">
@@ -113,12 +116,20 @@
     <svg class="thread" id="thread" aria-hidden="true" focusable="false"></svg>
 
     <!-- HERO -->
-    <section class="band tone-ink hero hero--signed" id="home" data-thread="0.052,0.125,n a:heroL1:0.10,0.24 a:heroL1:0.206,0.36,o a:heroL1:0.419,0.55 a:heroL1:0.609,0.44,o a:heroL1:0.812,0.42 a:heroL1:1.08,0.30 a:heroL1:1.27,0.42 a:heroL1:1.24,0.86 a:heroL1:1.02,1.02 a:heroL2:0.66,0.12,o a:heroL2:0.571,0.46 a:heroL2:0.727,0.72,o a:heroL2:0.858,0.60 a:heroL2:0.965,0.74 a:heroL2:0.93,1.14 0.755,0.85 0.765,1" data-thread-mobile="0.09,0.10,n a:heroL1:0.30,-1.3 a:heroL1:0.95,-0.75 a:heroL1:1.16,0.0 a:heroL1:0.812,0.45,o a:heroL1:0.609,0.52 a:heroL1:0.419,0.50,o a:heroL1:0.206,0.60 a:heroL1:0.04,0.80 a:heroL2:-0.03,0.3 a:heroL2:0.1535,0.71,o a:heroL2:0.297,0.60 a:heroL2:0.433,0.54,o a:heroL2:0.577,0.60 a:heroL2:0.727,0.62,o a:heroL2:0.858,0.52 a:heroL2:0.96,1.1 0.86,0.68 0.945,0.78 0.95,0.92 0.86,1">
+    <section class="band tone-ink hero hero--stickers" id="home" data-thread="0.03,0.08,n a:stLlm:0.1,0.62 a:stLlm:0.6,0.95 a:heroTitle:0.5,0.16 a:heroTitle:0.34,0.5 a:heroTitle:0.13,0.74 a:heroTitle:0.36,1.03 a:heroTitle:0.62,0.62 a:heroTitle:0.8,0.86 a:stCerebra:0.2,0.55 a:stBadge:0.04,0.4 a:stBadge:0.98,0.8 0.93,1" data-thread-mobile="0.04,0.06,n a:stLlm:0.06,0.6 a:stRest:0.9,0.4 a:stCerebra:0.2,0.4 a:stBadge:0.1,0.5 0.86,1">
       <div class="band__inner">
         <h1 class="hero__title display" id="heroTitle" aria-label="Rohan Chauhan" data-wound>
           <span class="line"><span id="heroL1">Rohan</span></span>
           <span class="line hero__indent"><span id="heroL2">Chauhan</span></span>
         </h1>
+        <div class="stickers" aria-hidden="true">
+          <div class="sticker sticker--pill sticker--signal" id="stLlm" style="--x:44%;--y:17%;--r:-9deg">sudo make me a coffee</div>
+          <div class="sticker sticker--card sticker--ivory" id="stRest" style="--x:64%;--y:29%;--r:6deg">It's not a bug, it's a feature</div>
+          <div class="sticker sticker--outline mono" id="stCerebra" style="--x:40%;--y:74%;--r:-4deg">Temperature: 0 · Hallucinations: 0</div>
+          <div class="sticker sticker--code sticker--ivory mono" id="stCode" style="--x:10%;--y:66%;--r:4deg">There's no place<br>like 127.0.0.1</div>
+          <div class="sticker sticker--badge sticker--signal" id="stBadge" style="--x:84%;--y:57%;--r:-14deg"><span>Open<br>to<br>work!</span></div>
+          <svg class="sticker sticker--star" id="stStar" style="--x:70%;--y:10%;--r:0deg" viewBox="0 0 100 100"><path d="M50 0 L58 38 L100 50 L58 62 L50 100 L42 62 L0 50 L42 38 Z"/></svg>
+        </div>
         <div class="hero__foot">
           <p class="hero__lede mono reveal">Backend &amp; AI engineer at Moglix. I build the engine room: APIs, pipelines and LLM systems in production.</p>
           <a class="hero__hint mono reveal" href="#intro">Scroll to follow the thread <span aria-hidden="true">↓</span></a>
@@ -179,7 +190,7 @@
     </section>
 
     <!-- PROJECTS: the notice board -->
-    <section class="band board-band" id="projects" data-tone="paper" data-thread="0.5,0 a:pin-lumida:0.5,0.5 a:pin-ramanujan:0.5,0.5 a:pin-distiller:0.5,0.5 a:pin-payment:0.5,0.5 a:pin-reposafety:0.5,0.5 a:pin-supplierinv:0.5,0.5 a:pin-procurement:0.5,0.5 a:pin-cerebra:0.5,0.5 a:pin-bug:0.5,0.5 a:pin-blockauth:0.5,0.5 0.5,1" data-thread-mobile="0.025,0 0.025,1" aria-labelledby="board-title">
+    <section class="band board-band" id="projects" data-tone="paper" data-thread="0.5,0 lane:board 0.625,1" data-thread-mobile="lane:board" aria-labelledby="board-title">
       <div class="band__inner">
         <div class="board__head">
           <p class="kicker mono reveal">Projects · <b>pinned to the board</b></p>
@@ -489,6 +500,6 @@
   </main>
 
   <script src="assets/lenis.min.js" defer></script>
-  <script src="main.js?v=84cf6e6e" defer></script>
+  <script src="main.js?v=5bb0a06b" defer></script>
 </body>
 </html>

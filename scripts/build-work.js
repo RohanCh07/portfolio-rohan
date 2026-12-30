@@ -605,7 +605,7 @@ function page(p, i) {
   <meta name="twitter:title" content="${esc(title)}">
   <meta name="twitter:description" content="${esc(p.pitch)}">
   <meta name="twitter:image" content="${SITE}/assets/og-image.jpg">
-  <meta name="theme-color" content="#050505">
+  <meta name="theme-color" content="#000000">
   <meta name="color-scheme" content="light">
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/assets/favicon-32.png" sizes="32x32">
