@@ -78,7 +78,7 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="assets/favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="preload" href="fonts/Newsreader.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/Apfel-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/site.css">
 <script>document.documentElement.classList.add('js')</script>
 </head>
@@ -156,7 +156,32 @@
         <span class="side-word" aria-hidden="true"><svg class="r" viewBox="0 0 44 44" aria-hidden="true"><rect width="20" height="44" rx="3"/><path d="M24 0h6a14 14 0 0 1 0 28h-6z"/><path d="M24 31h7l13 13H24z"/></svg>Brief</span>
         <a class="pj__go" href="/work/distiller"><span>Read the study &nbsp;→</span></a>
       </article>
-    <div class="rest">
+  </section>
+
+  <section class="look" id="look" data-tone="black" aria-label="A closer look at Lumida">
+    <div class="grid" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <h2 class="look__title"><span>Now one of them,</span><span>up close</span></h2>
+    <div class="look__pin"><div class="look__stage">
+      <div class="look__frame"><div class="rep">
+        <div class="rep__bar"><b><i></i>lumida</b><span>shop database</span><em>Nightly run, 03:00</em></div>
+        <div class="rep__main"><p class="rep__k">shop.customers.email <em>severity: high</em></p><p class="rep__h">32 customers are in there twice.</p>
+          <div class="rep__code"><span class="dim">-- unique in each of the last 14 nightly scans</span><span>values <b>1,100</b></span><span>distinct <b>1,100</b></span><span>distinct, ignoring case <b>1,068</b></span><span class="amber">32 differ only by capital letters</span><span class="dim">-- ana@shop.example and Ana@shop.example</span></div>
+          <p class="rep__f">Counted inside the database, read only.</p></div>
+        <div class="rep__card rep__health"><p class="rep__k">health</p><p class="rep__n">73<span>/100</span></p><div class="rep__bars" aria-hidden="true"><i style="height:94%"></i><i style="height:95%"></i><i style="height:93%"></i><i style="height:96%"></i><i style="height:95%"></i><i style="height:96%"></i><i style="height:94%"></i><i style="height:97%"></i><i style="height:96%"></i><i style="height:95%"></i><i style="height:97%"></i><i style="height:96%"></i><i style="height:96%"></i><i style="height:73%"></i></div><p class="rep__f">23 less than the night before</p></div>
+        <div class="rep__card rep__ask"><p class="rep__k">needs a decision</p><p>Same person, typed with different capitals?</p><p class="rep__do" aria-hidden="true"><span>Confirm</span><span>Dismiss</span></p></div>
+      </div><i class="lamp"></i></div>
+      <div class="look__who"><svg class="walker" viewBox="0 0 44 46" aria-hidden="true"><g class="walker__b"><path d="M3 0h14q3 0 3 3v29H0V3q0-3 3-3z"/><path d="M24 0h6a14 14 0 0 1 0 28h-6z"/></g><path class="leg a" d="M0 27h20v14q0 3-3 3H3q-3 0-3-3z"/><path class="leg b" d="M24 31h7l13 13H24z"/></svg></div>
+      <div class="look__box"><p class="tag">[ 01 / the proof ]</p><p data-lines>It never just says “something is wrong”. It counts inside the database and shows the rows. 1,100 emails, but only 1,068 once capital letters are ignored.</p></div>
+      <div class="look__box"><p class="tag">[ 02 / what is normal ]</p><p data-lines>Every night it scans the tables and remembers how they usually look. When the health drops, it says by how much and which table to open first.</p></div>
+      <div class="look__box"><p class="tag">[ 03 / the last word ]</p><p data-lines>It never changes the data. A person confirms or dismisses each finding, and Lumida learns from the answer.</p></div>
+      <div class="look__side"><p>The details</p><button type="button" aria-label="Detail 1: the proof">01</button><button type="button" aria-label="Detail 2: what is normal">02</button><button type="button" aria-label="Detail 3: the last word">03</button><i></i><a href="#rest">Skip</a></div>
+      <p class="look__note">Lumida, rebuilt as a picture with sample data</p>
+    </div></div>
+  </section>
+
+  <section class="more more--rest" data-tone="black">
+    <div class="grid" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="rest" id="rest">
       <p class="tag">[ also built ]</p>
       <h2 class="rest__title" data-sweep><span class="l"><b>And eight smaller ones.</b></span></h2>
       <ul class="rest__list">
@@ -178,11 +203,11 @@
     <p class="sk__note">Five things I do most of the time. The tools change from project to project, but the job stays the same: take something messy, make it dependable, and leave it easy to read for whoever opens it next.</p>
     <div class="sk__stamp" aria-hidden="true"><img src="img/stamp-blank.webp" width="404" height="476" alt=""><div><canvas width="360" height="420"></canvas></div></div>
     <ul class="sk" data-sweep>
-        <li><button class="sk__b" type="button" aria-expanded="false" aria-controls="sk-panel"><span class="l"><b>Backends &amp; APIs</b></span><svg class="sk__arrow" viewBox="0 0 62 56" fill="none" stroke="currentColor" stroke-width="7" aria-hidden="true"><path d="M0 28h54M30 3l25 25-25 25"/></svg></button></li>
-        <li><button class="sk__b" type="button" aria-expanded="false" aria-controls="sk-panel"><span class="l"><b>Data pipelines</b></span><svg class="sk__arrow" viewBox="0 0 62 56" fill="none" stroke="currentColor" stroke-width="7" aria-hidden="true"><path d="M0 28h54M30 3l25 25-25 25"/></svg></button></li>
-        <li><button class="sk__b" type="button" aria-expanded="false" aria-controls="sk-panel"><span class="l"><b>LLM apps &amp; RAG</b></span><svg class="sk__arrow" viewBox="0 0 62 56" fill="none" stroke="currentColor" stroke-width="7" aria-hidden="true"><path d="M0 28h54M30 3l25 25-25 25"/></svg></button></li>
-        <li><button class="sk__b" type="button" aria-expanded="false" aria-controls="sk-panel"><span class="l"><b>AI agents</b></span><svg class="sk__arrow" viewBox="0 0 62 56" fill="none" stroke="currentColor" stroke-width="7" aria-hidden="true"><path d="M0 28h54M30 3l25 25-25 25"/></svg></button></li>
-        <li><button class="sk__b" type="button" aria-expanded="false" aria-controls="sk-panel"><span class="l"><b>Reading documents</b></span><svg class="sk__arrow" viewBox="0 0 62 56" fill="none" stroke="currentColor" stroke-width="7" aria-hidden="true"><path d="M0 28h54M30 3l25 25-25 25"/></svg></button></li>
+        <li><button class="sk__b" type="button" aria-expanded="false" aria-controls="sk-panel"><span class="l"><b>Backends &amp; APIs</b></span><svg class="sk__arrow" viewBox="0 0 76 36" fill="none" stroke="currentColor" aria-hidden="true"><path d="M0 30h40L68 7M45 5h25v21"/></svg></button></li>
+        <li><button class="sk__b" type="button" aria-expanded="false" aria-controls="sk-panel"><span class="l"><b>Data pipelines</b></span><svg class="sk__arrow" viewBox="0 0 76 36" fill="none" stroke="currentColor" aria-hidden="true"><path d="M0 30h40L68 7M45 5h25v21"/></svg></button></li>
+        <li><button class="sk__b" type="button" aria-expanded="false" aria-controls="sk-panel"><span class="l"><b>LLM apps &amp; RAG</b></span><svg class="sk__arrow" viewBox="0 0 76 36" fill="none" stroke="currentColor" aria-hidden="true"><path d="M0 30h40L68 7M45 5h25v21"/></svg></button></li>
+        <li><button class="sk__b" type="button" aria-expanded="false" aria-controls="sk-panel"><span class="l"><b>AI agents</b></span><svg class="sk__arrow" viewBox="0 0 76 36" fill="none" stroke="currentColor" aria-hidden="true"><path d="M0 30h40L68 7M45 5h25v21"/></svg></button></li>
+        <li><button class="sk__b" type="button" aria-expanded="false" aria-controls="sk-panel"><span class="l"><b>Reading documents</b></span><svg class="sk__arrow" viewBox="0 0 76 36" fill="none" stroke="currentColor" aria-hidden="true"><path d="M0 30h40L68 7M45 5h25v21"/></svg></button></li>
     </ul>
     <div class="sk__panel" id="sk-panel"><div class="sk__in">
         <div class="sk__one"><p class="tag">[ Backends &amp; APIs ]</p><p class="sk__text">Endpoints with validation, login and roles, in services that stay readable as they grow.</p><ul><li>Python</li><li>FastAPI</li><li>Django</li><li>PostgreSQL</li><li>MongoDB</li><li>Docker</li><li>AWS</li></ul></div>
@@ -199,7 +224,7 @@
     <section class="career" id="career" data-tone="paper"><i class="sr" id="experience"></i>
       <p class="tag">[ career ]</p>
       <h2 class="sr">Career</h2>
-      <div class="jobs"><ol class="rows" data-sweep><li class="row"><h3 class="l"><b>Moglix</b></h3><svg class="row__arrow" viewBox="0 0 62 56" fill="none" stroke="currentColor" stroke-width="9" aria-hidden="true"><path d="M0 28h54M30 3l25 25-25 25"/></svg><p>Software engineer<br><span>Jul 2026 to now</span></p></li><li class="row"><h3 class="l"><b>Moglix</b></h3><svg class="row__arrow" viewBox="0 0 62 56" fill="none" stroke="currentColor" stroke-width="9" aria-hidden="true"><path d="M0 28h54M30 3l25 25-25 25"/></svg><p>Python engineering intern<br><span>Mar to Jul 2026</span></p></li><li class="row"><h3 class="l"><b>Coding Jr</b></h3><svg class="row__arrow" viewBox="0 0 62 56" fill="none" stroke="currentColor" stroke-width="9" aria-hidden="true"><path d="M0 28h54M30 3l25 25-25 25"/></svg><p>AI research intern<br><span>Jun 2025 to Jan 2026</span></p></li><li class="row"><h3 class="l"><b>Wayspire</b></h3><svg class="row__arrow" viewBox="0 0 62 56" fill="none" stroke="currentColor" stroke-width="9" aria-hidden="true"><path d="M0 28h54M30 3l25 25-25 25"/></svg><p>Full-stack intern<br><span>Apr to Jun 2024</span></p></li></ol><div class="glide" aria-hidden="true"><ol class="rows"><li class="row"><h3 class="l"><b>Moglix</b></h3><svg class="row__arrow" viewBox="0 0 62 56" fill="none" stroke="currentColor" stroke-width="9" aria-hidden="true"><path d="M0 28h54M30 3l25 25-25 25"/></svg><p>Software engineer<br><span>Jul 2026 to now</span></p></li><li class="row"><h3 class="l"><b>Moglix</b></h3><svg class="row__arrow" viewBox="0 0 62 56" fill="none" stroke="currentColor" stroke-width="9" aria-hidden="true"><path d="M0 28h54M30 3l25 25-25 25"/></svg><p>Python engineering intern<br><span>Mar to Jul 2026</span></p></li><li class="row"><h3 class="l"><b>Coding Jr</b></h3><svg class="row__arrow" viewBox="0 0 62 56" fill="none" stroke="currentColor" stroke-width="9" aria-hidden="true"><path d="M0 28h54M30 3l25 25-25 25"/></svg><p>AI research intern<br><span>Jun 2025 to Jan 2026</span></p></li><li class="row"><h3 class="l"><b>Wayspire</b></h3><svg class="row__arrow" viewBox="0 0 62 56" fill="none" stroke="currentColor" stroke-width="9" aria-hidden="true"><path d="M0 28h54M30 3l25 25-25 25"/></svg><p>Full-stack intern<br><span>Apr to Jun 2024</span></p></li></ol></div></div>
+      <div class="jobs"><ol class="rows" data-sweep><li class="row"><h3 class="l"><b>Moglix</b></h3><svg class="row__arrow" viewBox="0 0 76 36" fill="none" stroke="currentColor" aria-hidden="true"><path d="M0 30h40L68 7M45 5h25v21"/></svg><p>Software engineer<br><span>Jul 2026 to now</span></p></li><li class="row"><h3 class="l"><b>Moglix</b></h3><svg class="row__arrow" viewBox="0 0 76 36" fill="none" stroke="currentColor" aria-hidden="true"><path d="M0 30h40L68 7M45 5h25v21"/></svg><p>Python engineering intern<br><span>Mar to Jul 2026</span></p></li><li class="row"><h3 class="l"><b>Coding Jr</b></h3><svg class="row__arrow" viewBox="0 0 76 36" fill="none" stroke="currentColor" aria-hidden="true"><path d="M0 30h40L68 7M45 5h25v21"/></svg><p>AI research intern<br><span>Jun 2025 to Jan 2026</span></p></li><li class="row"><h3 class="l"><b>Wayspire</b></h3><svg class="row__arrow" viewBox="0 0 76 36" fill="none" stroke="currentColor" aria-hidden="true"><path d="M0 30h40L68 7M45 5h25v21"/></svg><p>Full-stack intern<br><span>Apr to Jun 2024</span></p></li></ol><div class="glide" aria-hidden="true"><ol class="rows"><li class="row"><h3 class="l"><b>Moglix</b></h3><svg class="row__arrow" viewBox="0 0 76 36" fill="none" stroke="currentColor" aria-hidden="true"><path d="M0 30h40L68 7M45 5h25v21"/></svg><p>Software engineer<br><span>Jul 2026 to now</span></p></li><li class="row"><h3 class="l"><b>Moglix</b></h3><svg class="row__arrow" viewBox="0 0 76 36" fill="none" stroke="currentColor" aria-hidden="true"><path d="M0 30h40L68 7M45 5h25v21"/></svg><p>Python engineering intern<br><span>Mar to Jul 2026</span></p></li><li class="row"><h3 class="l"><b>Coding Jr</b></h3><svg class="row__arrow" viewBox="0 0 76 36" fill="none" stroke="currentColor" aria-hidden="true"><path d="M0 30h40L68 7M45 5h25v21"/></svg><p>AI research intern<br><span>Jun 2025 to Jan 2026</span></p></li><li class="row"><h3 class="l"><b>Wayspire</b></h3><svg class="row__arrow" viewBox="0 0 76 36" fill="none" stroke="currentColor" aria-hidden="true"><path d="M0 30h40L68 7M45 5h25v21"/></svg><p>Full-stack intern<br><span>Apr to Jun 2024</span></p></li></ol></div></div>
       <div class="post" aria-hidden="true"><img src="img/stamp-blank.webp" width="404" height="476" alt=""><div class="post__in"><div class="post__reel"><span>Picture<br>goes here</span><span>Picture<br>goes here</span><span>Picture<br>goes here</span><span>Picture<br>goes here</span></div></div></div>
     </section>
 
@@ -230,7 +255,7 @@
   <div class="end__talk"><h2 data-sweep><span class="l"><b>Let’s talk.</b></span></h2><a class="mail" href="mailto:chauhanrohan223@gmail.com"><span>Write me an email</span><svg width="24" height="16" viewBox="0 0 24 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M0 8h22M15 1l7 7-7 7"/></svg></a></div>
   <p class="end__links"><a href="https://www.linkedin.com/in/rohanchauhan07/">LinkedIn</a><a href="https://github.com/RohanCh07">GitHub</a><a href="assets/Rohan-Chauhan-Resume.pdf" download>Resume</a></p>
   <p class="end__where">Noida, India <time></time><br>Open to work</p>
-  <nav class="end__nav" aria-label="Sections"><a href="#work">[ work ]</a><a href="#projects">[ projects ]</a><a href="#career">[ career ]</a><a href="#about">[ about ]</a></nav>
+  <nav class="end__nav" aria-label="Sections"><a href="#work">[ work ]</a><a href="#skills">[ skills ]</a><a href="#career">[ career ]</a><a href="#about">[ about ]</a></nav>
   <p class="end__name" aria-label="Rohan Chauhan"><span class="w" aria-hidden="true"><i style="--i:0"><b>R</b></i><i style="--i:1"><b>o</b></i><i style="--i:2"><b>h</b></i><i style="--i:3"><b>a</b></i><i style="--i:4"><b>n</b></i></span> <span class="w" aria-hidden="true"><i style="--i:5"><b>C</b></i><i style="--i:6"><b>h</b></i><i style="--i:7"><b>a</b></i><i style="--i:8"><b>u</b></i><i style="--i:9"><b>h</b></i><i style="--i:10"><b>a</b></i><i style="--i:11"><b>n</b></i></span></p>
 </footer>
 <script type="module" src="js/main.js"></script>

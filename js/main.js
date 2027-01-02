@@ -71,12 +71,37 @@ part(fly, (d, near) => {
 });
 
 /* ---------- 2. three projects, each with a working demo as its picture ---------- */
-const more = $('.more'), veil = $('.veil'), pjs = $$('.pj').map((el, i) => ({ el, pic: $('.pj__pic', el), demo: [lumida, beardocs, distiller][i]($('.demo', el)), wait: 0, y: 0, h: 0 }));
+const more = $('.more'), veil = $('.veil'), pjs = $$('.pj').map((el, i) => ({ el, pic: $('.pj__pic', el), drift: [[$('.pj__pic', el), 44], ...$$(':scope>.tag', el).map(t => [t, 44]), [$('.pj__brief', el), -34], [$('.pj__go', el), -18], [$('.side-word', el), 26]], demo: [lumida, beardocs, distiller][i]($('.demo', el)), wait: 0, y: 0, h: 0 }));
 part(more, (d, near) => {
   if (calm || !near) return; move(veil, 0, d + view.h * (1 - .5 * (1 - ramp(-.55, .3, d / view.h))));
+  // the picture runs a little ahead of the page, its text a little behind, so the parts drift past each other
+  if (view.w > 1180) for (const p of pjs) { const q = (p.y + p.h / 2 - d) / view.h - .5; if (Math.abs(q) < 1.1) for (const [el, far] of p.drift) el.style.translate = `0 ${(clamp(q, -1, 1) * far * view.u).toFixed(2)}px`; }
   // a demo starts once its picture is uncovered, and rests while it is off the screen
   for (const p of pjs) { const mid = (p.y - d + p.h / 2) / view.h; if (mid < -.1 || mid > 1.1 || !p.el.classList.contains('in')) continue; p.wait += view.dt; if (p.wait > 1.1 && (p.going ||= mid < .86)) p.demo.run(view.dt); }
 });
+
+/* ---------- a closer look: the R walks over one report and lights the part it explains ---------- */
+const look = $('.look'), lookPin = $('.look__pin'), lookFrame = $('.look__frame'), lookLines = $$('.look__title span'), lamp = $('.lamp'), walker = $('.look__who'), walkerIn = $('.walker', walker), legs = $$('.leg', walker), lookBoxes = $$('.look__box'), lookButtons = $$('.look__side button');
+// at: the scroll at which the R arrives, in screens. feet, light: where it stands and what it lights, in pixels of the picture (wide, then phone). box: where the words go
+const STOPS = [{ at: .34, wide: { feet: [800, 420], light: [370, 330, 9], box: [856, 190] }, tall: { feet: [318, 226], light: [170, 150, 2.5] } }, { at: 1.20, wide: { feet: [744, 322], light: [968, 224, 5.6], box: [372, 130] }, tall: { feet: [318, 346], light: [180, 304, 1.9] } }, { at: 2.06, wide: { feet: [744, 590], light: [968, 488, 5.4], box: [372, 400] }, tall: { feet: [318, 470], light: [180, 424, 1.9] } }], WALK = .34;
+const gait = { x: 0, phase: 0, go: 0, face: 1, on: -1 }, lookAt = { left: 0, top: 0, q: 1 };
+function sizeLook() {
+  if (calm) return; const q = lookFrame.offsetWidth / (view.small ? 358 : 1190); lookAt.q = q; lookAt.left = lookFrame.offsetLeft; lookAt.top = lookFrame.offsetTop; lookAt.pin = lookPin.offsetTop; lookAt.feet = walker.offsetHeight; lookAt.half = walker.offsetWidth / 2;
+  lookBoxes.forEach((b, i) => { const at = STOPS[i].wide.box; b.style.left = view.small ? '' : `${lookAt.left + Math.min(at[0] * q, i ? STOPS[i].wide.feet[0] * q - lookAt.half - 14 - b.offsetWidth : 1e5)}px`; b.style.top = view.small ? '' : `${lookAt.top + at[1] * q}px`; });
+}
+part(look, (d, near) => {
+  if (calm || !near) return; const P = (d - lookAt.pin) / view.h, t = clamp((d + view.h) / (view.h + lookAt.pin)) - .55, far = view.small ? 150 : 620;
+  move(lookLines[0], t * far * view.u, 0); move(lookLines[1], -t * far * view.u, 0); lookFrame.style.transform = `scale(${lerp(.82, 1, ramp(-.8, .02, P)).toFixed(4)})`;
+  const key = view.small ? 'tall' : 'wide', first = STOPS[0][key], q = lookAt.q; let a = { feet: [view.small ? -40 : -110, first.feet[1]], light: first.light }, b = a, k = 1, on = -1;
+  STOPS.forEach((s, i) => { if (P > s.at - WALK) { a = i ? STOPS[i - 1][key] : a; b = s[key]; k = smooth(clamp((P - s.at + WALK) / WALK)); on = P > s.at - .04 ? i : -1; } }); if (P > 2.78) on = -1;
+  const x = lerp(a.feet[0], b.feet[0], k), y = lerp(a.feet[1], b.feet[1], k) - (k < 1 && a !== b ? Math.sin(k * Math.PI) * 16 : 0), step = (x - gait.x) + (y - gait.y || 0) * .6, moved = Math.abs(step); gait.x = x; gait.y = y;
+  if (moved < 400) gait.phase += moved / (view.small ? 9 : 19); gait.go = follow(gait.go, clamp(moved / Math.max(view.dt, .008) / 60), 9); if (moved > .3 && Math.abs(x - a.feet[0]) >= 0) gait.face = follow(gait.face, clamp(step * 2, -1, 1), 5);
+  const swing = Math.sin(gait.phase) * gait.go; legs[0].style.transform = `rotate(${(swing * 24).toFixed(2)}deg)`; legs[1].style.transform = `rotate(${(-swing * 20).toFixed(2)}deg)`; walkerIn.style.transform = `translateY(${(-Math.abs(Math.cos(gait.phase)) * 7 * gait.go).toFixed(2)}%) rotate(${(gait.face * gait.go * 6 + Math.sin(view.t * 1.7) * 1.2 * (1 - gait.go)).toFixed(2)}deg)`;
+  const seen = ramp(-.02, .1, P); walker.style.opacity = seen; move(walker, lookAt.left + x * q - lookAt.half, lookAt.top + y * q - lookAt.feet);
+  lamp.style.opacity = ramp(.06, .36, P) * (1 - ramp(2.74, 2.88, P)); move(lamp, lerp(a.light[0], b.light[0], k) * q, lerp(a.light[1], b.light[1], k) * q, ` scale(${(lerp(a.light[2], b.light[2], k) * q * (view.small ? 4.6 : 2.6)).toFixed(3)},${(lerp(a.light[2], b.light[2], k) * q * 2.6).toFixed(3)})`);
+  if (gait.on !== on) { gait.on = on; lookBoxes.forEach((e, i) => e.classList.toggle('on', i === on)); lookButtons.forEach((e, i) => e.classList.toggle('on', i === on)); }
+});
+lookButtons.forEach((b, i) => b.addEventListener('click', () => lenis.scrollTo(look.offsetTop + lookAt.pin + (STOPS[i].at + .2) * view.h, { duration: 1.2 })));
 
 /* ---------- 3. the smaller projects: a name and a line, until you point at one ---------- */
 let aim, scrolled = 0; // a short wait, so a quick move or a scroll across the list only opens the row it ends on
@@ -207,9 +232,9 @@ function measure() {
   if (splitAt !== w) { splitAt = w; $$('[data-lines]').forEach(p => splitLines(p)); if (!calm) sayLines = splitLines(sayText, true); }
   end.style.setProperty('--foot', `${end.offsetHeight}px`); say.pin = (say.offsetHeight - view.h - end.offsetHeight) / view.h;
   for (const p of parts) { const r = p.el.getBoundingClientRect(); p.top = r.top + scrollY; p.size = r.height; }
-  for (const el of [more, skills, career, about, end]) el.top = el.getBoundingClientRect().top + scrollY; for (const p of pjs) { p.y = p.el.offsetTop; p.h = p.pic.offsetHeight; } C.row = rowsA[0].offsetHeight; C.top = jobs.offsetTop;
+  for (const el of [more, look, skills, career, about, end]) el.top = el.getBoundingClientRect().top + scrollY; for (const p of pjs) { p.y = p.el.offsetTop; p.h = p.pic.offsetHeight; } C.row = rowsA[0].offsetHeight; C.top = jobs.offsetTop;
   tones.length = 0; $$('main [data-tone], .end').forEach(e => tones.push({ el: e, top: e.getBoundingClientRect().top + scrollY, tone: e.dataset.tone })); tones.sort((a, b) => a.top - b.top);
-  for (const p of pjs) p.demo.size(); sizeSkills();
+  for (const p of pjs) p.demo.size(); sizeSkills(); sizeLook();
   film.m = view.small ? [62, 12 * view.u, 78 * view.u] : [64, 60 * view.u, 104 * view.u];
   for (const t of [...small.map(x => [x, x.el]), ...names.map(n => [n, n])]) { t[0].x = t[1].offsetLeft + t[1].offsetWidth / 2; t[0].y = t[1].offsetTop + t[1].offsetHeight / 2; }
   edge.top = rows[0].el.offsetTop; edge.h = rows[0].el.offsetHeight;

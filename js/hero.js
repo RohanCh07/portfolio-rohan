@@ -16,9 +16,9 @@ const SIZE = 200, NAME = 'Rohan';
 // size: letter size of the name. y: where it stands. tag, gap: the line below.
 export function place(w, h) {
   const small = w <= 760, u = small ? w / 390 : Math.min(w, 2100) / 1536;
-  if (small) return { u, size: 131 * u, y: h * .46, tag: 23 * u, gap: 44 * u, yaw: -9, pitch: 12.45, near: 1 };
-  const size = Math.min(410 * u, h * .5);
-  return { u, size, y: h * .525, tag: size * .108, gap: size * .2, yaw: -15, pitch: 12.45, near: 1 };
+  if (small) return { u, size: 124 * u, y: h * .46, tag: 23 * u, gap: 44 * u, yaw: -9, pitch: 12.45, near: 1 };
+  const size = Math.min(372 * u, h * .455);
+  return { u, size, y: h * .525, tag: size * .113, gap: size * .22, yaw: -15, pitch: 12.45, near: 1 };
 }
 // The movement, in screens of scroll: .4 is the middle of the letters, 1.5 is all light.
 export const PACE = .80;
