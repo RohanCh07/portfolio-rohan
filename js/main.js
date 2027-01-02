@@ -19,7 +19,7 @@ const parts = [], part = (el, run, margin = 0) => parts.push({ el, run, margin, 
 addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; if (!mouse.seen) { mouse.seen = e.pointerType === 'mouse'; } }, { passive: true });
 
 /* ---------- 1. the fall, and the film it lands on ---------- */
-const fly = $('.fly'), sky = $('.sky'), names = $$('.fly__name,.fly__say'), small = $$('.fly__who,.fly__go').map(el => ({ el, x: 0, y: 0 })), film = $('.film'), filmIn = $('.film__in'), filmTag = $('.film__tag'), filmBars = $('.film__bars');
+const fly = $('.fly'), sky = $('.sky'), names = $$('.fly__name,.fly__say'), small = $$('.fly__who,.fly__go,.fly__foot').map(el => ({ el, x: 0, y: 0 })), film = $('.film'), filmIn = $('.film__in'), filmTag = $('.film__tag'), filmBars = $('.film__bars');
 const shots = $$('.shot').map((el, i) => ({ el, i, back: $('.shot__back', el), thing: $('.shot__thing', el), t: 0 })), buttons = $$('button', filmBars), SHOT = 6;
 // When things happen, in screens of scroll. site.css gives .fly its length: one screen more than the last number here.
 const WHEN = { way: 1.2, white: [1.50, 1.94], grow: [1.44, 2.12], shrink: [2.0, 2.44], bars: [2.28, 2.48] };
@@ -156,18 +156,18 @@ if (!calm) {
 }
 
 /* ---------- 7. the last screen ---------- */
-const end = $('.end'), sign = $('.sign__in'), swing = { a: 0, v: 0 }, clock = $('.end time');
+const end = $('.end'), sign = $('.sign__in'), swing = { a: 0, v: 0 }, clocks = $$('.end time,.fly__foot time');
 part(end, (d, near) => {
   if (calm || !near) return; const dt = Math.min(view.dt, .033), r = sign.parentElement.getBoundingClientRect(), cx = r.left + r.width / 2, close = mouse.seen ? clamp(1 - Math.hypot(mouse.x - cx, mouse.y - r.top - r.height / 2) / (r.width * 1.5)) : 0;
   swing.v += (-swing.a * 42 - swing.v * 2.1 + view.speed * 260 + close * clamp((mouse.x - mouse.ox) / Math.max(dt, .008) * .35, -500, 500)) * dt; swing.a = clamp(swing.a + swing.v * dt, -38, 38); sign.style.transform = `rotate(${swing.a.toFixed(3)}deg)`;
 });
-const tellTime = () => { clock.textContent = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' }); }; tellTime(); setInterval(tellTime, 15000);
+const tellTime = () => { const t = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' }); for (const c of clocks) c.textContent = t; }; tellTime(); setInterval(tellTime, 15000);
 
 /* ---------- the top row ---------- */
 const bar = $('.bar'), menu = $('.menu'), menuLinks = $$('a', menu), menuButtons = $$('.bar__menu'), tones = [], rows = $$('.bar__row').map(el => ({ el, id: null, tone: 'dark', clip: '' })), edge = { top: 14, h: 50 };
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href^="#"]'); if (!a) return; const to = a.getAttribute('href'), el = to === '#top' ? 0 : $(to); if (el === null) return; e.preventDefault();
-  const y = to === '#top' ? 0 : to === '#contact' ? lenis.limit : el.getBoundingClientRect().top + scrollY + (to === '#about' ? 90 * view.u : to === '#career' ? 60 * view.u : 0);
+  const y = to === '#top' ? 0 : to === '#contact' ? lenis.limit : el.getBoundingClientRect().top + scrollY + (to === '#about' ? 90 * view.u : to === '#career' ? 60 * view.u : el.matches('.pj') ? -Math.max(96, (view.h - $('.pj__pic', el).offsetHeight) / 2) : 0);
   lenis.scrollTo(y, { duration: clamp(.9 + Math.abs(y - lenis.scroll) / view.h * .12, 1, 2.4), easing: t => t < .5 ? 8 * t ** 4 : 1 - Math.pow(-2 * t + 2, 4) / 2, force: true });
 });
 // One copy of the menu lies over the part of the page at the very top, the other over the part that is coming in under it.

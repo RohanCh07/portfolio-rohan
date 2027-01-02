@@ -62,6 +62,7 @@ export function makeHero(canvas, font, count, line) {
         ...cam, cx, cy, focal, surf, px: dpr, grid: GRID, phase: phase * .14 + s * 1.1, tip, both: ramp(.3, .8, s), hot: ramp(.6, 1.4, s), near: lerp(2.9, 1.1, go), fade: 11, haze: lerp(.0, .10, go), grain: lerp(.032, .040, go),
         stars: 1 - ramp(.5, 1.4, s), shift: [-mx * .004 + s * .02, my * .004 + s * .03], stretch: lerp(1, .8, go) + rush * 1.0 + o * 1.5, thin: ramp(.35, 1.0, s), gain: lerp(GAIN, .86, go), light: show * (1 - ramp(1.66, 1.88, s)),
         glow: [gx, gy, R, 1.25 * Math.pow(grow, 1.55) * (1 + 3 * ramp(1.5, 1.85, s))], dim: show, white, words,
+        rest: [cw * .5, (at.y + at.size * (w > 760 ? .215 : .42)) * dpr, at.size * (w > 760 ? 1.0 : 1.7) * dpr, at.size * (w > 760 ? .23 : .52) * dpr], calm: 1 - ramp(.02, .3, v),
       });
       else { const g = clamp((v - 1.5) / .44), d = Math.hypot(cw, ch) / 2, r = d * 1.02 * Math.pow(g, 1.35), soft = d * lerp(.30, .95, g); space.clear(cw / 2, ch * .52, r - soft * (1 - g), soft); }
       return { x: gx / dpr, y: gy / dpr, e, a };

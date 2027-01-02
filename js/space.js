@@ -46,7 +46,9 @@ precision highp float; uniform vec2 uShift; uniform float uGain,uSize; out float
 float h(float n){ return fract(sin(n*12.9898)*43758.5453); }
 void main(){ float i=float(gl_VertexID); vec2 p=fract(vec2(h(i+1.),h(i+77.))+uShift*(.5+h(i+9.))); float b=h(i+31.); vA=uGain*(.10+.75*b*b*b); gl_PointSize=uSize; gl_Position=vec4(p*2.-1.,0.,1.); }`;
 const BLIT_F = `#version 300 es
-precision mediump float; uniform sampler2D uPic; uniform vec2 uOut; out vec4 o; void main(){ o=vec4(texture(uPic,gl_FragCoord.xy/uOut).rgb,1.); }`;
+precision mediump float; uniform sampler2D uPic; uniform vec2 uOut; uniform vec4 uRest; uniform float uCalm; out vec4 o;
+// uRest: an oval behind the small text where no line may get bright, so the words stay easy to read
+void main(){ vec3 c=texture(uPic,gl_FragCoord.xy/uOut).rgb; vec2 q=(vec2(gl_FragCoord.x,uOut.y-gl_FragCoord.y)-uRest.xy)/uRest.zw; float m=uCalm*(1.-smoothstep(.35,1.,length(q))); c*=mix(1.,min(1.,.23/max(max(c.r,max(c.g,c.b)),.001)),m); o=vec4(c,1.); }`;
 const HAZE_V = COMMON + LIGHT + `
 layout(location=0) in vec2 a; uniform float uGain; out float vA; out vec2 vP;
 void main(){
@@ -165,7 +167,7 @@ export function makeSpace(canvas, { shapes, count = 60000, ink = [1, 1, 1] }) {
         for (const g of sets) { if (g.inner && s.tip < .96) continue; const dot = g.seg === 1; gl.uniform1f(u.uSeg, g.seg); gl.uniform1f(u.uDot, dot ? 1 : 0); gl.bindVertexArray(g.vao); gl.drawArraysInstanced(dot ? gl.POINTS : gl.LINE_STRIP, 0, dot ? 1 : g.seg + 1, g.n * this.share | 0); }
       }
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); gl.disable(gl.BLEND); gl.bindVertexArray(empty); gl.bindTexture(gl.TEXTURE_2D, pic);
-      u = P.blit.use(); gl.uniform1i(u.uPic, 0); gl.uniform2f(u.uOut, canvas.width, canvas.height); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.BLEND);
+      u = P.blit.use(); gl.uniform1i(u.uPic, 0); gl.uniform2f(u.uOut, canvas.width, canvas.height); gl.uniform4fv(u.uRest, s.rest); gl.uniform1f(u.uCalm, s.calm); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       if (s.words) {
         W.fill(0); s.words.forEach((w, i) => W.set(w, i * 4)); u = P.text.use(); gl.uniform2f(u.uRes, canvas.width, canvas.height); gl.uniform4fv(u.uW, W); gl.uniform1f(u.uSoft, 1); gl.uniform3fv(u.uInk, ink); gl.bindVertexArray(text); gl.drawElements(gl.TRIANGLES, letters, gl.UNSIGNED_SHORT, 0);
