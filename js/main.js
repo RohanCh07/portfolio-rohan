@@ -4,6 +4,7 @@ import Lenis from './vendor/lenis.js';
 import { makeHero, clamp, ramp, lerp } from './hero.js';
 import { makeEmblem } from './emblem.js';
 import { splitLines } from './lines.js';
+import { lumida, distiller } from './demos.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const root = document.documentElement, media = q => matchMedia(q).matches;
@@ -88,8 +89,11 @@ part(sel, (d, near) => {
 const work = $('.work'), cards = $$('.card'), plates = [$('.plate.p1'), $('.plate.p2')], workDark = (() => { const i = document.createElement('i'); i.className = 'work__dark'; $('.stage', work).append(i); return i; })();
 for (const c of cards.slice(0, 2)) {
   // a blurred copy lies over each card. Fading it in costs far less than blurring live.
-  const s = document.createElement('div'), b = document.createElement('div'); s.className = 'card__soft'; s.inert = true; s.setAttribute('aria-hidden', 'true'); b.className = 'card__blur'; b.append(...[...c.children].map(n => n.cloneNode(true))); s.append(b); c.append(s); c.soft = s; c.cover = $('.cover', c); c.copy = $('.cover', s);
+  const s = document.createElement('div'), b = document.createElement('div'); s.className = 'card__soft'; s.inert = true; s.setAttribute('aria-hidden', 'true'); b.className = 'card__blur'; b.append(...[...c.children].map(n => n.cloneNode(true))); s.append(b); c.append(s); c.soft = s;
 }
+// the demos run only while their card is on top. Lumida's blurred copy shows the finished map.
+const twin = lumida($('.card__soft .demo', cards[0])); cards[0].demo = lumida($('.demo', cards[0]), twin); cards[2].demo = distiller($('.demo', cards[2])); const demos = [cards[0].demo, twin, cards[2].demo];
+const frames = $$('.beardocs > .demo .frame');
 part(work, (d, near) => {
   if (calm) return; const p = d / view.h, k = [0, 1].map(i => clamp((p - .32 - i * 1.17) / .92)); let topCard = 0;
   cards.forEach((c, i) => {
@@ -97,10 +101,11 @@ part(work, (d, near) => {
     if (a > .5) topCard = i; if (hid) return;
     const e = smooth(b), z = 2200 / (2200 + 500 * e), last = i === 2 ? smooth(clamp((p - 2.72) / .9)) : 0;
     move(c, 0, (1 - a) * (view.h - 20) - 70 * view.u * e * z - last * 40 * view.u, ` scale(${(z * (1 - .07 * last)).toFixed(4)})`); if (!c.soft) return;
-    const o = ramp(.04, .7, b); if (o > 0 && !c.was) c.copy.style.transform = Math.abs(new DOMMatrix(getComputedStyle(c.cover).transform).f) < c.cover.offsetHeight / 2 ? 'none' : ''; c.was = o > 0; c.soft.style.opacity = o; c.style.opacity = 1 - .35 * e;
+    const o = ramp(.04, .7, b); c.soft.style.opacity = o; c.style.opacity = 1 - .35 * e;
   });
-  cards.forEach((c, i) => { const on = near && i === topCard && p > -.75; if (c.on !== on) { c.on = on; c.classList.toggle('on', on); } });
-  plates[0].style.opacity = 1 - k[1]; plates[1].style.opacity = 1 - k[0]; work.dim = ramp(2.72, 3.6, p); workDark.style.opacity = .55 * work.dim;
+  cards.forEach((c, i) => { const on = near && i === topCard && p > -.35; if (c.on !== on) { c.on = on; c.classList.toggle('on', on); if (!on) c.demo?.reset(); } if (on) c.demo?.run(view.dt); });
+  if (cards[1].on) frames.forEach((f, i) => move(f, mouse.sx * (i - 2.6) * 7 * view.u, mouse.sy * (i - 2.6) * 5 * view.u));
+  if (work.half !== k[0] > .6) { work.half = k[0] > .6; work.classList.toggle('half', work.half); } plates[0].style.opacity = 1 - k[1]; plates[1].style.opacity = 1 - k[0]; work.dim = ramp(2.72, 3.6, p); workDark.style.opacity = .55 * work.dim;
 });
 
 /* ---------- 4. more projects ---------- */
@@ -173,8 +178,8 @@ const tellTime = () => { clock.textContent = new Date().toLocaleTimeString('en-G
 /* ---------- the top row ---------- */
 const bar = $('.bar'), menu = $('.menu'), menuLinks = $$('a', menu), menuButtons = $$('.bar__menu'), tones = [], rows = $$('.bar__row').map(el => ({ el, id: null, tone: 'dark', clip: '' })), edge = { top: 14, h: 50 };
 document.addEventListener('click', e => {
-  const a = e.target.closest('a[href^="#"]'); if (!a) return; const to = a.getAttribute('href'), el = to === '#top' ? 0 : $(to); if (el === null) return; e.preventDefault();
-  const y = to === '#top' ? 0 : to === '#contact' ? lenis.limit : el.getBoundingClientRect().top + scrollY + (to === '#about' ? 90 * view.u : to === '#career' ? 60 * view.u : 0);
+  const a = e.target.closest('a[href^="#"]'); if (!a) return; const to = a.getAttribute('href'), el = to === '#top' ? 0 : $(to), n = a.dataset.card; if (el === null) return; e.preventDefault();
+  const y = n && !calm ? work.getBoundingClientRect().top + scrollY + [.04, 1.27, 2.44][n] * view.h : to === '#top' ? 0 : to === '#contact' ? lenis.limit : el.getBoundingClientRect().top + scrollY + (to === '#about' ? 90 * view.u : to === '#career' ? 60 * view.u : n ? -76 : 0);
   lenis.scrollTo(y, { duration: clamp(.9 + Math.abs(y - lenis.scroll) / view.h * .12, 1, 2.4), easing: t => t < .5 ? 8 * t ** 4 : 1 - Math.pow(-2 * t + 2, 4) / 2, force: true });
 });
 // One copy of the menu lies over the part of the page at the very top, the other over the part that is coming in under it.
@@ -218,6 +223,7 @@ function measure() {
   for (const p of parts) { const r = p.el.getBoundingClientRect(); p.top = r.top + scrollY; p.size = r.height; }
   for (const el of [sel, more, career, about, end]) el.top = el.getBoundingClientRect().top + scrollY; for (const p of pjs) p.y = p.el.offsetTop; C.row = rowsA[0].offsetHeight; C.top = jobs.offsetTop;
   tones.length = 0; $$('main [data-tone], .end').forEach(e => tones.push({ el: e, top: e.getBoundingClientRect().top + scrollY, tone: e.dataset.tone })); tones.sort((a, b) => a.top - b.top);
+  for (const d of demos) d.size();
   film.m = view.small ? [62, 12 * view.u, 78 * view.u] : [64, 60 * view.u, 104 * view.u];
   for (const t of [...small.map(x => [x, x.el]), ...names.map(n => [n, n])]) { t[0].x = t[1].offsetLeft + t[1].offsetWidth / 2; t[0].y = t[1].offsetTop + t[1].offsetHeight / 2; }
   edge.top = rows[0].el.offsetTop; edge.h = rows[0].el.offsetHeight;
@@ -240,7 +246,7 @@ async function start() {
   bar.classList.add('wait');
   try { const font = await (await fetch('js/letters.json')).json(); hero = makeHero(sky, font, innerWidth <= 760 ? 30000 : 60000, $('.fly__say').textContent); } catch (e) { console.warn('The 3D opening could not start.', e); hero = null; }
   root.classList.add(hero ? 'gl' : 'flat'); await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]);
-  measure(); for (const i of $$('.shot img')) i.decode().catch(() => {}); see($$('[data-sweep], .pj'), .22); see([sel], .3); see([end], .42);
+  measure(); for (const i of $$('.shot img')) i.decode().catch(() => {}); see($$('[data-sweep], .pj'), .22); see([sel], .3); if (calm) for (const d of demos) d.finish(); else twin.finish(); see([end], .42);
   requestAnimationFrame(t => { last = t; if (!hero) opened = 1; setTimeout(() => bar.classList.remove('wait'), calm || !hero ? 0 : 900); tick(t); });
 }
 sky.addEventListener('webglcontextlost', e => { e.preventDefault(); hero = null; root.classList.replace('gl', 'flat'); });
