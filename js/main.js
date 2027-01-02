@@ -206,7 +206,7 @@ function paintBar() {
   const y = view.y, list = [], lift = Math.min(0, fly.offsetHeight - view.h - y), m = film.m, s = film.s, v = y / view.h, END = edge.top + edge.h;
   const picture = !calm && v > WHEN.white[0] - .14 && v < WHEN.white[1] - .09 ? 'light' : cur === 2 && film.on ? 'paper' : 'dark';
   if (y < fly.offsetHeight) { if (s) list.push(zone('edge', lift, 'light')); list.push(zone('film', lift + m[0] * s, calm && y > view.h * .9 && cur === 2 ? 'paper' : picture)); if (s) list.push(zone('foot', lift + view.h - m[2] * s, 'light')); }
-  for (const t of tones) if (t.top - y < END) list.push(zone(t.el, t.top - y, t.tone, t.el === say && say.dim ? [[249, 226, 225], .24 * say.dim] : null));
+  for (const t of tones) if (t.top - y < END) list.push(zone(t.el, t.top - y, t.tone, t.el === say && say.dim ? [[248, 232, 210], .24 * say.dim] : null));
   let a = list[0] || plain, b = null; for (const z of list) { if (z.top <= edge.top) a = z; else if (z.top < END && !b) b = z; }
   paintRow(rows[0], a, 0, b ? b.top : END); paintRow(rows[1], b || a, b ? b.top : END, END);
   const over = !calm && v > .05 && v < .85; if (bar.over !== over) { bar.over = over; for (const r of rows) r.el.classList.toggle('over', over); }
