@@ -16,12 +16,14 @@ const SIZE = 200, NAME = 'Rohan';
 // size: letter size of the name. y: where it stands. tag, gap: the line below.
 export function place(w, h) {
   const small = w <= 760, u = small ? w / 390 : Math.min(w, 2100) / 1536;
-  if (small) return { u, size: 131 * u, y: h * .46, tag: 23 * u, gap: 44 * u, hole: [.0, .13], k: h / 864 * .78 };
-  const size = Math.min(410 * u, h * .5), k = Math.max(w / 1536, h / 864);
-  return { u, size, y: h * .56, tag: size * .108, gap: size * .2, hole: [Math.min(.235, .24 * w / 1536 / k), .075], k };
+  if (small) return { u, size: 131 * u, y: h * .46, tag: 23 * u, gap: 44 * u, yaw: -9, pitch: 12.45, near: 1 };
+  const size = Math.min(410 * u, h * .5);
+  return { u, size, y: h * .525, tag: size * .108, gap: size * .2, yaw: -15, pitch: 12.45, near: 1 };
 }
 // The movement, in screens of scroll: .4 is the middle of the letters, 1.5 is all light.
 export const PACE = .80;
+// One pixel of the sky covers this many css pixels. The light lines are one such pixel thin.
+const GRID = 1.333, GAIN = 1;
 
 export function makeHero(canvas, font, count, line) {
   let shapes, cap;
@@ -39,12 +41,14 @@ export function makeHero(canvas, font, count, line) {
     space,
     size(w, h, dpr) { view = { w, h, dpr }; at = place(w, h); canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); },
     // v: scroll in screens. time: seconds. open: 0 to 1, the opening. mouse: -1 to 1. rush: how fast the page moves.
-    draw({ v = 0, time = 0, open = 1, mx = 0, my = 0, rush = 0, phase = time }) {
-      const { w, h, dpr } = view, { k, hole } = at, cw = canvas.width, ch = canvas.height, s = v / PACE, o = Math.pow(1 - open, 2);
-      // the camera stays outside: it rises a little, leans over, and the funnel slides to the middle
-      const go = ramp(.15, 1.75, s), lean = ramp(.1, 1.95, s), mid = ramp(.2, 1.35, s);
-      const cam = orbit(mx * 2.2 * (1 - go) - o * 18 + 34 * lean, lerp(16.5, 31, go) + my * 1.0 * (1 - go) + o * 7, lerp(9, 8.1, ramp(0, 1.9, s)) + o * 3, lerp(0, -1.0, mid), lerp(5.5, 17, lean) );
-      const focal = 1180 * k * dpr * (1 + .55 * Math.pow(clamp((s - 1.45) / .5), 2)), cx = cw * .5 + lerp(hole[0], 0, mid) * (w > 760 ? 1536 * k : w) * dpr, cy = ch * (.5 + lerp(hole[1], -.045, mid));
+    draw({ v = 0, time = 0, open = 1, mx = 0, my = 0, rush = 0, phase = time, bare = false }) {
+      const { w, h, dpr } = view, cw = canvas.width, ch = canvas.height, s = v / PACE, o = Math.pow(1 - open, 2);
+      // At rest the camera stands low and looks past the hole, so the far side lies flat across the screen.
+      // Then it stays outside: it rises a little, leans over, and the funnel slides to the middle
+      const go = ramp(.15, 1.75, s), lean = ramp(.1, 1.95, s), mid = ramp(.2, 1.35, s), el = lerp(15.4, 31, go) + my * .8 * (1 - go) + o * 7;
+      const cam = orbit({ az: mx * 1.6 * (1 - go) - o * 18 + 34 * lean, el, dist: lerp(12, 8.1, ramp(0, 1.9, s)) + o * 3, ty: lerp(0, -1.0, mid), yaw: at.yaw * (1 - mid), pitch: lerp(at.pitch + my * .8 + o * 7, el, mid), roll: lerp(1, 17, lean) });
+      const k = h / 864 * (w > 760 ? Math.max(1, lerp(1, w / h / 1.78, mid)) : lerp(1, .78, mid)), focal = lerp(918 * at.near, 1180, mid) * k * dpr * (1 + .55 * Math.pow(clamp((s - 1.45) / .5), 2)), cx = cw * .5, cy = ch * lerp(.5, .455, mid);
+      const surf = [lerp(1, .95, mid), lerp(1.68, 1.35, mid), lerp(2.11, 1.4, mid), lerp(1.48, 2, mid)];
       // the light at the tip of the funnel
       const tip = lerp(.9, 2.05, ramp(.55, 1.2, s)), q = [-cam.eye[0], -tip - .2 - cam.eye[1], -cam.eye[2]], dt = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], gd = dt(q, cam.fwd);
       const gx = cx + dt(q, cam.right) * focal / gd, gy = cy - dt(q, cam.up) * focal / gd, grow = clamp((s - .86) / 1.02), R = 864 * k * dpr * lerp(.085, .165, grow) * (1 + 5.4 * Math.pow(clamp((s - 1.5) / .42), 2.2));
@@ -52,11 +56,11 @@ export function makeHero(canvas, font, count, line) {
       // the name and its line grow as one, and turn to glass before they leave
       const e = Math.exp(2.45 * s) * lerp(.94, 1, 1 - Math.pow(1 - clamp((open - .15) / .85), 3)), a = (1 - ramp(.36, 1.0, s)) * ramp(.15, .7, open), show = ramp(0, .6, open), S = at.size / SIZE * dpr, T = at.tag / SIZE * dpr, oy = ch * .45;
       const put = (y, z, f) => [cw / 2 + mx * 5 * dpr * (1 - go), oy + (y * dpr + my * 3 * dpr - oy) * e, z * e, a * f], t2 = ramp(.35, .9, open);
-      const words = a <= .002 ? null : [put(at.y, S, 1), put(at.y + at.gap, T, t2)];
+      const words = bare || a <= .002 ? null : [put(at.y, S, 1), put(at.y + at.gap, T, t2)];
       const white = ramp(1.74, 1.90, s);
       if (white < 1) space.draw({
-        ...cam, cx, cy, focal, px: dpr, phase: phase * .2 + s * 1.1, tip, both: ramp(.3, .8, s), hot: ramp(.6, 1.4, s), near: .9, low: .62 * (1 - go), haze: lerp(.55, .10, go), grain: lerp(.026, .040, go),
-        stretch: lerp(1, .62, go) + rush * 1.0 + o * 1.5, thin: ramp(.35, 1.0, s), gain: lerp(.46, .86, go), light: show * (1 - ramp(1.66, 1.88, s)),
+        ...cam, cx, cy, focal, surf, px: dpr, grid: GRID, phase: phase * .14 + s * 1.1, tip, both: ramp(.3, .8, s), hot: ramp(.6, 1.4, s), near: lerp(2.9, 1.1, go), fade: 11, haze: lerp(.0, .10, go), grain: lerp(.032, .040, go),
+        stars: 1 - ramp(.5, 1.4, s), shift: [-mx * .004 + s * .02, my * .004 + s * .03], stretch: lerp(1, .8, go) + rush * 1.0 + o * 1.5, thin: ramp(.35, 1.0, s), gain: lerp(GAIN, .86, go), light: show * (1 - ramp(1.66, 1.88, s)),
         glow: [gx, gy, R, 1.25 * Math.pow(grow, 1.55) * (1 + 3 * ramp(1.5, 1.85, s))], dim: show, white, words,
       });
       else { const g = clamp((v - 1.5) / .44), d = Math.hypot(cw, ch) / 2, r = d * 1.02 * Math.pow(g, 1.35), soft = d * lerp(.30, .95, g); space.clear(cw / 2, ch * .52, r - soft * (1 - g), soft); }

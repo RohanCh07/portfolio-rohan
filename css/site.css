@@ -56,13 +56,13 @@ body :is(h1,h2,h3,.fly__say,.cover b,.blank,.side-word,.about__a,.about__b,.say_
 .sky{position:absolute;inset:0;width:100%;height:100%}
 /* the name stands in the middle. hero.js places the drawn letters with the same numbers */
 .fly__name,.fly__say{--s:min(calc(410*var(--u)),calc(var(--vh)*.5));position:absolute;left:0;right:0;text-align:center;white-space:nowrap;line-height:1;color:#fff}
-.fly__name{font-size:calc(var(--s)/1.06);top:calc(var(--vh)*.56 - var(--s)*.79)}
-.fly__say{font-size:calc(var(--s)*.108/1.06);top:calc(var(--vh)*.56 + var(--s)*.113)}
+.fly__name{font-size:calc(var(--s)/1.06);top:calc(var(--vh)*.525 - var(--s)*.79)}
+.fly__say{font-size:calc(var(--s)*.108/1.06);top:calc(var(--vh)*.525 + var(--s)*.113)}
 .gl .fly__name,.gl .fly__say{opacity:0;pointer-events:none}
-.fly__who{--s:min(calc(410*var(--u)),calc(var(--vh)*.5));position:absolute;left:0;right:0;top:calc(var(--vh)*.56 + var(--s)*.285);text-align:center;color:#fff;will-change:transform,opacity}.fly__who br{display:none}
-.fly__go{--s:min(calc(410*var(--u)),calc(var(--vh)*.5));position:absolute;z-index:3;left:0;right:0;top:calc(var(--vh)*.56 + var(--s)*.41);display:flex;justify-content:center;gap:12px;pointer-events:none;will-change:transform,opacity}
-.btn{display:flex;align-items:center;height:52px;padding:0 28px;border-radius:26px;color:#fff;font-size:17px;letter-spacing:-.02em;font-weight:540;pointer-events:auto;box-shadow:inset 0 0 0 1px rgba(255,255,255,.55);transition:background-color .3s,color .3s,box-shadow .3s}.btn.full{color:#000;background:#fff}
-@media(hover:hover){.btn:hover{color:#000;background:#fff}.btn.full:hover{color:#fff;background:var(--orange);box-shadow:none}}
+.fly__who{text-shadow:0 0 5px rgba(9,13,18,.95),0 0 12px rgba(9,13,18,.8);--s:min(calc(410*var(--u)),calc(var(--vh)*.5));position:absolute;left:0;right:0;top:calc(var(--vh)*.525 + var(--s)*.285);text-align:center;color:#fff;will-change:transform,opacity}.fly__who br{display:none}
+.fly__go{--s:min(calc(410*var(--u)),calc(var(--vh)*.5));position:absolute;z-index:3;left:0;right:0;top:calc(var(--vh)*.525 + var(--s)*.41);display:flex;justify-content:center;gap:12px;pointer-events:none;will-change:transform,opacity}
+.btn{display:flex;align-items:center;height:52px;padding:0 28px;border-radius:26px;color:#fff;font-size:17px;letter-spacing:-.02em;font-weight:540;pointer-events:auto;box-shadow:inset 0 0 0 1px rgba(255,255,255,.55);transition:background-color .3s,color .3s,box-shadow .3s}.fly .btn:not(.full){background:rgba(9,13,18,.62)}.btn.full{color:#000;background:#fff}
+@media(hover:hover){.fly .btn:not(.full):hover,.btn:hover{color:#000;background:#fff}.btn.full:hover{color:#fff;background:var(--orange);box-shadow:none}}
 .flat .sky{display:none}.flat .fly .stage:after{content:"";position:absolute;inset:0;z-index:1;background:#0c0f12 url(../img/sky.webp) 50%/cover;opacity:var(--sky,1);pointer-events:none}.flat .fly__name,.flat .fly__who,.flat .fly__say,.flat .fly__go{z-index:2}
 .film{position:absolute;inset:0;visibility:hidden;will-change:clip-path}
 .film__in{position:absolute;left:50%;top:50%;width:max(100%,calc(var(--vh)*2.029));height:max(100%,calc(100vw/2.029));translate:-50% -50%;will-change:transform}

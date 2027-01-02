@@ -25,7 +25,7 @@ const WHEN = { way: 1.2, white: [1.50, 1.94], grow: [1.44, 2.12], shrink: [2.0, 
 let hero = null, opened = calm ? 1 : 0, openAt = 0, cur = 0, old = -1;
 // If this computer can't keep up, draw a little less instead of stuttering. The steps are: share of the light streaks, sharpness.
 const quality = {
-  level: 0, steps: [[1, 1], [.7, 1], [.7, .8], [.5, .67], [.35, .5]], times: [], skip: 4, first: 0, done: false, hurry: false,
+  level: 0, steps: [[1, 1], [.7, 1], [.55, .85], [.4, .75], [.3, .62]], times: [], skip: 4, first: 0, done: false, hurry: false,
   apply() { const [share, scale] = this.steps[this.level]; hero.space.share = share; hero.size(view.w, view.h, Math.min(devicePixelRatio || 1, view.small ? 1.6 : 2) * scale); this.times.length = 0; this.skip = 3; },
   watch() {
     if (this.done || document.hidden) return; if (this.skip) { this.skip--; return; } const t = this.times, last = this.steps.length - 1; t.push(view.raw);
