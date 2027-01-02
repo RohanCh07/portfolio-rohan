@@ -21,7 +21,7 @@ addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY;
 /* ---------- 1. the fall, and the film it lands on ---------- */
 const fly = $('.fly'), sky = $('.sky'), names = $$('.fly__name,.fly__say'), small = $$('.fly__who,.fly__go').map(el => ({ el, x: 0, y: 0 })), film = $('.film'), filmIn = $('.film__in'), filmTag = $('.film__tag'), filmBars = $('.film__bars');
 const shots = $$('.shot').map((el, i) => ({ el, i, back: $('.shot__back', el), thing: $('.shot__thing', el), t: 0 })), buttons = $$('button', filmBars), SHOT = 6;
-// When things happen, in screens of scroll. site.css gives .fly its length: the last number here, one screen, and one more for the projects to slide over the film.
+// When things happen, in screens of scroll. site.css gives .fly its length: one screen more than the last number here.
 const WHEN = { way: 1.2, white: [1.50, 1.94], grow: [1.44, 2.12], shrink: [2.0, 2.44], bars: [2.28, 2.48] };
 let hero = null, opened = calm ? 1 : 0, openAt = 0, cur = 0, old = -1;
 // If this computer can't keep up, draw a little less instead of stuttering. The steps are: share of the light streaks, sharpness.
@@ -91,11 +91,12 @@ $('.rest__list').addEventListener('pointerleave', e => { if (e.pointerType === '
 /* ---------- 4. skills ---------- */
 const skills = $('.skills'), skillButtons = $$('.sk__b'), skillPages = $$('.sk__one'), stamp = $('.sk__stamp'), stampCanvas = $('canvas', stamp), emblem = makeEmblem(stampCanvas), spin = { a: calm ? .45 : -5.2, v: 0, tx: 0, ty: 0 };
 if (!emblem) stampCanvas.style.background = 'url(img/r.webp) 50%/80% no-repeat';
-function openSkill(n) { skills.classList.toggle('open', n >= 0); skillButtons.forEach((b, i) => { b.classList.toggle('on', i === n); b.setAttribute('aria-expanded', i === n); }); if (n >= 0) skillPages.forEach((p, i) => p.classList.toggle('on', i === n)); $('.sk__in').inert = n < 0; }
+let skillAim, aimed = -1; // the whole width of a line counts, after a short wait, so crossing other lines on the way to the panel changes nothing
+function openSkill(n) { clearTimeout(skillAim); skills.classList.toggle('open', n >= 0); skillButtons.forEach((b, i) => { b.classList.toggle('on', i === n); b.setAttribute('aria-expanded', i === n); }); if (n >= 0) skillPages.forEach((p, i) => p.classList.toggle('on', i === n)); $('.sk__in').inert = n < 0; }
 skillButtons.forEach((b, i) => {
   // the same words again as an outline of dots, which takes over when you point at a line
   const word = $('b', b), dots = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), t = document.createElementNS('http://www.w3.org/2000/svg', 'text'); dots.setAttribute('class', 'sk__dots'); dots.setAttribute('aria-hidden', 'true'); t.textContent = word.textContent; dots.append(t); $('.l', b).append(dots); b.dots = t;
-  b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') openSkill(i); }); b.addEventListener('click', e => openSkill(!mouseUser && b.classList.contains('on') ? -1 : i)); b.addEventListener('focus', () => { if (b.matches(':focus-visible')) openSkill(i); });
+  b.addEventListener('pointermove', e => { if (mouseUser && e.pointerType === 'mouse' && (e.movementX || e.movementY) && aimed !== i) { clearTimeout(skillAim); aimed = i; skillAim = setTimeout(openSkill, 110, i); } }); b.addEventListener('pointerleave', () => { clearTimeout(skillAim); aimed = -1; }); b.addEventListener('click', e => openSkill(!mouseUser && b.classList.contains('on') ? -1 : i)); b.addEventListener('focus', () => { if (b.matches(':focus-visible')) openSkill(i); });
 });
 $('.sk__x').addEventListener('click', () => openSkill(-1)); let skillsReady = false; openSkill(-1);
 function sizeSkills() { if (!skillsReady) { skillsReady = true; if (view.small) openSkill(0); } for (const b of skillButtons) { const w = $('b', b), probe = document.createElement('i'); probe.style.cssText = 'display:inline-block;width:0;height:0'; w.append(probe); b.dots.setAttribute('y', probe.offsetTop + probe.offsetHeight - w.offsetTop); probe.remove(); } }
@@ -180,7 +181,6 @@ function paintBar() {
   const y = view.y, list = [], lift = Math.min(0, fly.offsetHeight - view.h - y), m = film.m, s = film.s, v = y / view.h, END = edge.top + edge.h;
   const picture = !calm && v > WHEN.white[0] - .14 && v < WHEN.white[1] - .09 ? 'light' : cur === 2 && film.on ? 'paper' : 'dark';
   if (y < fly.offsetHeight) { if (s) list.push(zone('edge', lift, 'light')); list.push(zone('film', lift + m[0] * s, calm && y > view.h * .9 && cur === 2 ? 'paper' : picture)); if (s) list.push(zone('foot', lift + view.h - m[2] * s, 'light')); }
-  while (list.length && list.at(-1).top >= more.top - y) list.pop(); // the projects already cover that part of the film
   for (const t of tones) if (t.top - y < END) list.push(zone(t.el, t.top - y, t.tone, t.el === say && say.dim ? [[249, 226, 225], .24 * say.dim] : null));
   let a = list[0] || plain, b = null; for (const z of list) { if (z.top <= edge.top) a = z; else if (z.top < END && !b) b = z; }
   paintRow(rows[0], a, 0, b ? b.top : END); paintRow(rows[1], b || a, b ? b.top : END, END);
