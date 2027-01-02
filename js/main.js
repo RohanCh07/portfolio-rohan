@@ -105,7 +105,7 @@ part(work, (d, near) => {
 
 /* ---------- 4. more projects ---------- */
 const more = $('.more'), veil = $('.veil'), badge = $('.badge'), pjs = $$('.pj').map(el => ({ el, pic: $('.pj__pic > :first-child', el), y: 0 })), tag = { on: 0, x: 0, y: 0, s: 0 };
-if (mouseUser && !calm) for (const a of $$('.pj__pic')) { const ink = !!$('.b2,[src*="p-dist"]', a); a.addEventListener('pointerenter', e => { if (tag.s < .02) { tag.x = e.clientX; tag.y = e.clientY; } tag.on = 1; badge.classList.toggle('ink', ink); }); a.addEventListener('pointerleave', () => { tag.on = 0; }); }
+if (mouseUser && !calm) for (const a of $$('.pj__pic')) { const ink = !!$('.b2', a); a.addEventListener('pointerenter', e => { if (tag.s < .02) { tag.x = e.clientX; tag.y = e.clientY; } tag.on = 1; badge.classList.toggle('ink', ink); }); a.addEventListener('pointerleave', () => { tag.on = 0; }); }
 part(more, (d, near) => {
   more.near = near; if (calm) return; move(veil, 0, d + view.h * (1 - .5 * (1 - ramp(-.55, .3, d / view.h))));
   for (const p of pjs) { const r = (p.y - d + 195 * view.u) / view.h; if (r > -.4 && r < 1.4) move(p.pic, 0, (r - .5) * -.10 * 390 * view.u); }

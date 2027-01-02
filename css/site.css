@@ -113,7 +113,7 @@ body :is(h1,h2,h3,.fly__say,.cover b,.blank,.side-word,.about__a,.about__b,.say_
 .link{display:block;position:relative;width:100%;margin-top:calc(30*var(--u));padding-top:calc(32*var(--u));font-size:max(15px,calc(24*var(--u)));line-height:1.35;letter-spacing:-.03em;border-top:1px solid #dcdce0;text-decoration:underline;text-decoration-thickness:1.3px;text-underline-offset:4px;transition:color .3s}
 .card__note{position:absolute;left:calc(300*var(--u));right:0;bottom:calc(34*var(--u));max-width:calc(450*var(--u));font-size:max(13.5px,calc(24*var(--u)));line-height:1.42;letter-spacing:-.025em;color:#85858b}.card__note svg{width:calc(52*var(--u));height:calc(52*var(--u));margin-bottom:calc(20*var(--u));transition:transform .5s var(--soft)}
 .work__dark{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:9}
-@media(hover:hover){.link:hover{color:var(--orange)}.link:hover~.card__note svg{transform:translate(8px,8px)}}
+.link.soon{color:#85858b;text-decoration:none;pointer-events:none}@media(hover:hover){.link:hover{color:var(--orange)}.link:hover~.card__note svg{transform:translate(8px,8px)}}
 
 .card:first-of-type{box-shadow:0 0 0 .5px #e6e6ea}
 
