@@ -19,7 +19,7 @@ const parts = [], part = (el, run, margin = 0) => parts.push({ el, run, margin, 
 addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; if (!mouse.seen) { mouse.seen = e.pointerType === 'mouse'; } }, { passive: true });
 
 /* ---------- 1. the fall, and the film it lands on ---------- */
-const fly = $('.fly'), sky = $('.sky'), names = $$('.fly__name,.fly__say'), small = $$('.fly__who,.fly__go,.fly__foot').map(el => ({ el, x: 0, y: 0 })), film = $('.film'), filmIn = $('.film__in'), filmTag = $('.film__tag'), filmBars = $('.film__bars');
+const fly = $('.fly'), sky = $('.sky'), names = $$('.fly__name,.fly__say'), small = $$('.fly__who,.fly__go,.fly__foot').map(el => ({ el, x: 0, y: 0 })), film = $('.film'), filmIn = $('.film__in'), filmBars = $('.film__bars');
 const shots = $$('.shot').map((el, i) => ({ el, i, back: $('.shot__back', el), thing: $('.shot__thing', el), t: 0 })), buttons = $$('button', filmBars), SHOT = 6;
 // When things happen, in screens of scroll. site.css gives .fly its length: one screen more than the last number here.
 const WHEN = { way: 1.2, white: [1.50, 1.94], grow: [1.44, 2.12], shrink: [2.0, 2.44], bars: [2.28, 2.48] };
@@ -66,7 +66,7 @@ part(fly, (d, near) => {
   const s = film.s = smooth(clamp((v - WHEN.shrink[0]) / (WHEN.shrink[1] - WHEN.shrink[0]))), m = film.m; if (fly.lit !== !!s) { fly.lit = !!s; fly.classList.toggle('lit', fly.lit); }
   film.style.clipPath = s ? `inset(${(m[0] * s).toFixed(2)}px ${(m[1] * s).toFixed(2)}px ${(m[2] * s).toFixed(2)}px round ${(8 * s).toFixed(2)}px)` : 'none';
   { const fw = view.w - 2 * m[1], fh = view.h - m[0] - m[2], z = Math.max(fw / filmIn.offsetWidth, fh / filmIn.offsetHeight) * 1.012; move(filmIn, 0, (m[0] - m[2]) / 2 * s, ` scale(${lerp(1, view.small ? 1 : Math.min(1, z), s).toFixed(4)})`); }
-  const b = ramp(...WHEN.bars, v); filmTag.style.opacity = b; filmBars.style.visibility = b ? 'visible' : 'hidden'; filmBars.style.opacity = b;
+  const b = ramp(...WHEN.bars, v); filmBars.style.visibility = b ? 'visible' : 'hidden'; filmBars.style.opacity = b;
   if (b) buttons.forEach((x, i) => { x.classList.toggle('on', i === cur); x.firstElementChild.style.transform = `scaleX(${i === cur ? clamp(shots[i].t / SHOT).toFixed(4) : 0})`; });
 });
 

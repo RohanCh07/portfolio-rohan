@@ -72,7 +72,6 @@ h1,h2,h3{font-weight:500}
 .shot:first-child{opacity:1}.shot:first-child .shot__thing{inset:0;width:100%;height:100%;object-fit:cover}
 .s2{background:#000}.s2 .shot__thing{height:136%;width:auto;left:25%;top:-19%}
 .s3{background:var(--oat)}.s3 .shot__thing{height:150%;width:auto;left:20%;top:-20%}
-.film__tag{position:absolute;left:calc(80*var(--u));bottom:calc(122*var(--u));background:#000;color:#fff;padding:5px 10px;border-radius:4px}
 .film__bars{position:absolute;left:calc(60*var(--u));right:calc(60*var(--u));bottom:calc(30*var(--u));display:flex;gap:calc(24*var(--u));visibility:hidden}
 .film__bars button{flex:1;position:relative;display:flex;justify-content:space-between;padding-top:14px;color:#8a8a90;text-align:left;transition:color .3s}.film__bars button:before,.film__bars i{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:#d9d9dc}.film__bars i{background:#000;transform:scaleX(0);transform-origin:0 50%}
 .film__bars .on b{color:#000}
@@ -197,7 +196,7 @@ h1,h2,h3{font-weight:500}
 .glide{position:absolute;left:0;right:0;top:0;height:calc(150*var(--u));overflow:hidden;background:#000;color:var(--oat);will-change:transform;pointer-events:none}.glide .rows{position:absolute;left:0;right:0;top:0;will-change:transform}.glide .row{border-color:transparent}
 .js .glide{clip-path:inset(0 100% 0 0);transition:clip-path .9s .5s var(--sweep)}.js .in+.glide{clip-path:inset(0)}
 .post{position:absolute;left:0;top:0;width:calc(198*var(--u));aspect-ratio:198/234;filter:drop-shadow(0 calc(14*var(--u)) calc(22*var(--u)) rgba(0,0,0,.28));will-change:transform;pointer-events:none;z-index:4}.post img{width:100%;height:100%}.post__in{position:absolute;inset:5.8% 6.8%;overflow:hidden;background:var(--apricot)}
-.post__reel{position:absolute;inset:0;transition:transform .7s var(--sweep)}.post__reel span{display:grid;place-items:center;height:100%;text-align:center;font-size:max(11px,calc(15*var(--u)));line-height:1.33;background:var(--apricot)}.post__reel span:nth-child(2){background:#000;color:var(--oat)}.post__reel span:nth-child(4){background:#1b1a1c;color:var(--oat)}
+.post__reel{position:absolute;inset:0;transition:transform .7s var(--sweep)}.post__reel span{position:relative;display:grid;place-items:center;height:100%;background:var(--apricot)}.post__reel .r{width:46%;height:auto;margin-top:-6%}.post__reel b{position:absolute;left:0;right:0;bottom:7%;text-align:center;font-weight:500;font-size:max(10px,calc(16*var(--u)));line-height:1;letter-spacing:-.02em}.post__reel span:nth-child(2){background:#000;color:var(--oat)}.post__reel span:nth-child(3){background:var(--oat)}.post__reel span:nth-child(4){background:#1b1a1c;color:var(--oat)}
 .about{position:relative;height:calc(1010*var(--u))}
 .about>.tag{position:absolute;left:calc(205*var(--u));top:calc(152*var(--u))}
 .about__a,.about__b{position:absolute;left:calc(203*var(--u));top:calc(178*var(--u));font-size:calc(84*var(--u));line-height:calc(84*var(--u));letter-spacing:-.04em;font-weight:500;white-space:nowrap}
@@ -259,7 +258,7 @@ h1,h2,h3{font-weight:500}
 .flat .fly .stage:after{background-size:auto 130%;background-position:76% 0}
 .film__in{left:0;top:0;width:100%;height:100%;translate:none}.shot:first-child .shot__thing{object-fit:contain;object-position:50% 50%;inset:0 -21%;width:142%}
 .s2 .shot__thing{height:86%;left:12%;top:20%}.s3 .shot__thing{height:96%;left:-22%;top:10%}
-.film__tag{left:calc(28*var(--u));bottom:calc(98*var(--u))}.film__bars{left:calc(16*var(--u));right:calc(16*var(--u));gap:8px;bottom:calc(24*var(--u))}.film__bars button{padding-top:10px;font-size:10px}.film__bars .m{font-size:10.5px}.film__bars u{display:none}
+.film__bars{left:calc(16*var(--u));right:calc(16*var(--u));gap:8px;bottom:calc(24*var(--u))}.film__bars button{padding-top:10px;font-size:10px}.film__bars .m{font-size:10.5px}.film__bars u{display:none}
 .more{--k:calc(357*var(--u)/345);padding-top:calc(232*var(--u))}.more__title{left:calc(18*var(--u));top:calc(104*var(--u));font-size:calc(33*var(--u));line-height:calc(36*var(--u))}
 .pj,.left.pj{height:auto;padding-bottom:calc(84*var(--u))}.pj__pic,.left .pj__pic{position:relative;left:calc(16*var(--u));width:calc(358*var(--u));height:calc(384*var(--u))}
 .pj .tag,.left .tag{left:calc(18*var(--u))}.pj .tr,.pj .br,.left .tr,.left .br{left:auto;right:calc(18*var(--u))}.pj .bl,.pj .br{top:calc(391*var(--u))}
@@ -288,7 +287,7 @@ h1,h2,h3{font-weight:500}
 
 
 /* people who asked their device for less motion get the same page, standing still */
-.calm .fly{height:calc(var(--vh)*2)}.calm .fly .stage{position:relative;overflow:visible}.calm .film{top:100%;height:100%;overflow:hidden}.calm .film__tag{bottom:calc(40*var(--u))}.calm .veil,.calm .say__hint{display:none}.calm .say{height:var(--vh)}.calm .end{margin-top:0}
+.calm .fly{height:calc(var(--vh)*2)}.calm .fly .stage{position:relative;overflow:visible}.calm .film{top:100%;height:100%;overflow:hidden}.calm .veil,.calm .say__hint{display:none}.calm .say{height:var(--vh)}.calm .end{margin-top:0}
 .calm *,.calm *:before,.calm *:after{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01s!important;transition-delay:0s!important}
 .stamps .hit,.stamps .ghost{visibility:visible}.stamps .ghost{opacity:0;z-index:2}
 .stamps .hit{transform:translate(-50%,-50%) rotate(var(--r));animation:thunk .26s cubic-bezier(.3,0,.2,1) both}@keyframes thunk{0%{transform:translate(-50%,-50%) rotate(var(--r)) scale(1.9);opacity:0}60%{opacity:1}100%{transform:translate(-50%,-50%) rotate(var(--r)) scale(1)}}
