@@ -70,3 +70,22 @@ export function distiller(root) {
     reset() { S.t = 0; S.auto = true; S.own = 0; set(false); draw(0); }, finish() { S.auto = false; set(true); S.since = 99; for (let i = 0; i < 400; i++) draw(.03); },
   };
 }
+
+/* ---------- Bear Docs: an invoice is read, checked, and one line does not add up ---------- */
+export function beardocs(root, twin) {
+  const $ = s => root.querySelector(s), paper = $('.bill'), scan = $('.scan'), fields = [...root.querySelectorAll('.f')], checks = [...root.querySelectorAll('.checks li')], note = $('.find'), S = { t: 0, said: '', busy: 0, end: 0 }, END = 4.6;
+  const say = (top, text, why, mode) => { if (S.said === text) return; S.said = text; put($('.find .m'), top); put($('.find__say'), text); put($('.find__why'), why); note.dataset.mode = mode; };
+  function draw() {
+    const k = clamp((S.t - .5) / 2), y = S.h * k; scan.style.transform = `translate3d(0,${y.toFixed(1)}px,0)`; scan.style.opacity = k > 0 && k < 1 ? 1 : 0;
+    fields.forEach(f => { const on = k >= 1 || (k > 0 && y > f.y); if (f.on !== on) { f.on = on; f.classList.toggle('read', on); } }); checks.forEach((c, i) => { const on = S.t > 2.75 + i * .4; if (c.on !== on) { c.on = on; c.classList.toggle('done', on); } });
+    const bad = S.t > 3.55; if (S.bad !== bad) { S.bad = bad; root.classList.toggle('caught', bad); }
+    if (S.end) return; if (bad) say('SE/25-26/1741', 'Line 3: 6 × 720 is 4,320, not 4,400.', 'The invoice asks for 80 rupees too much, before tax.', 'ask'); else if (k >= 1) say('SE/25-26/1741', 'Checking the numbers.', 'Sums, tax and GST numbers.', 'wait'); else say('SE/25-26/1741', 'Reading the invoice.', 'Every value is taken off the page.', 'wait');
+  }
+  function answer(fix) { if (S.end) return; S.end = 1; S.t = Math.max(S.t, END); draw(); root.classList.toggle('fixed', fix); put($('.amount'), fix ? '4,320.00' : '4,400.00'); say('SE/25-26/1741', fix ? 'Corrected to 4,320.' : 'Left as printed.', fix ? 'The old value is kept too. Ready for Excel, CSV or JSON.' : 'It stays marked, so nobody misses it later.', 'done'); twin?.show(fix); }
+  function again() { S.end = 0; S.t = 0; root.classList.remove('fixed'); put($('.amount'), '4,400.00'); draw(); }
+  $('.yes').addEventListener('click', () => answer(true)); $('.no').addEventListener('click', () => answer(false)); $('.again').addEventListener('click', () => { again(); twin?.show(null); });
+  return {
+    size() { S.h = paper.offsetHeight; for (const f of fields) { let y = 0, e = f; while (e && e !== paper) { y += e.offsetTop; e = e.offsetParent; } f.y = y; } draw(); },
+    run(dt) { if (S.t < END) { S.t += dt; draw(); } }, reset() { if (S.t >= END || !S.t) return; S.t = 0; draw(); }, finish() { S.t = END; draw(); }, show(fix) { S.end = 0; S.said = ''; S.t = END; draw(); if (fix !== null) answer(fix); else { root.classList.remove('fixed'); put($('.amount'), '4,400.00'); } },
+  };
+}

@@ -116,7 +116,7 @@
     <div class="ring" aria-hidden="true"><svg viewBox="0 0 270 270"><g class="ring__marks"></g><defs><path id="ringpath" d="M135 135m-103.500 0a103.500 103.500 0 1 1 207 0a103.500 103.500 0 1 1 -207 0"/></defs><g class="ring__words" transform="rotate(28 135 135)"><text><textPath href="#ringpath" startOffset="4">ROHAN CHAUHAN</textPath></text><text><textPath href="#ringpath" startOffset="329">BACKEND AND AI</textPath></text></g></svg><canvas width="480" height="480"></canvas></div>
     <ol class="index">
       <li><a href="#lumida" data-card="0"><b>Lumida</b><span>Finds what is quietly broken in a database</span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 10h15M10.500 3.500 17 10l-6.500 6.500"/></svg></a></li>
-      <li><a href="#beardocs" data-card="1"><b>Beardocs</b><span>Details coming soon</span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 10h15M10.500 3.500 17 10l-6.500 6.500"/></svg></a></li>
+      <li><a href="#beardocs" data-card="1"><b>Bear Docs</b><span>Reads GST invoices and catches the mistakes</span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 10h15M10.500 3.500 17 10l-6.500 6.500"/></svg></a></li>
       <li><a href="#distiller" data-card="2"><b>Distiller</b><span>Moves repeated AI calls to a small model</span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 10h15M10.500 3.500 17 10l-6.500 6.500"/></svg></a></li>
     </ol>
   </section>
@@ -138,11 +138,20 @@
         </article>
         <article class="card beardocs" id="beardocs" style="--i:1">
           <div class="card__text">
-            <h3>Beardocs</h3>
-            <p class="card__say">One plain sentence about what it does, and for whom, goes here.</p>
-            <div class="card__foot"><dl><div><dt>What it does</dt><dd>Coming soon</dd></div><div><dt>Who uses it</dt><dd>Coming soon</dd></div><div><dt>Best result</dt><dd>Coming soon</dd></div></dl><span class="go soon">Study coming soon</span></div>
+            <h3>Bear Docs</h3>
+            <p class="card__say">Reads a GST invoice, checks the sums and the tax, and shows you what needs a second look.</p>
+            <div class="card__foot"><dl><div><dt>Sample invoices</dt><dd>Read in 1.6 to 3.1 seconds</dd></div><div><dt>You get</dt><dd>Excel, CSV or JSON</dd></div><div><dt>Built by</dt><dd>A team of two, 2026</dd></div></dl><a class="go" href="https://invoice-saas-flax.vercel.app/">Visit the site<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 10h15M10.500 3.500 17 10l-6.500 6.500"/></svg></a></div>
           </div>
-          <div class="demo" aria-hidden="true"><i class="frame f3"></i><i class="frame f2"></i><div class="frame f1"><i></i><b>Its screens<br>go here.</b></div></div>
+          <div class="demo">
+            <div class="bill" aria-label="A sample invoice"><p class="bill__head"><b>Tax invoice</b><em>Sample</em></p>
+              <div class="bill__who"><p><span class="f">Shree Electricals Pvt Ltd</span><br>Bhosari, Pune<br>GSTIN <span class="f">27AABCS1429B1ZB</span></p><p>Invoice no.<br><span class="f">SE/25-26/1741</span><br><span class="f">04-12-2026</span></p></div>
+              <div class="ln th"><span>#</span><span>Description</span><span>Qty</span><span>Rate</span><span>Amount</span></div>
+              <div class="ln"><span>1</span><span class="f">Copper cable, 90 m</span><span class="f">4</span><span class="f">2,450.00</span><span class="f">9,800.00</span></div><div class="ln"><span>2</span><span class="f">MCB 32A double pole</span><span class="f">10</span><span class="f">385.00</span><span class="f">3,850.00</span></div><div class="ln wrong"><span>3</span><span class="f">Cable tray, 100 mm</span><span class="f">6</span><span class="f">720.00</span><span class="f amount">4,400.00</span></div>
+              <div class="sums"><p>Taxable value <span class="f">18,050.00</span></p><p>IGST 18% <span class="f">3,249.00</span></p><p>Invoice total <span class="f">21,299.00</span></p></div><i class="scan"></i></div>
+            <ul class="checks"><li><i></i>GST number is valid</li><li><i></i>Tax fits the two states</li><li class="fail"><i></i>Quantity × price = amount</li></ul>
+            <img class="bear" src="img/bear.webp" width="498" height="640" alt="The Bear Docs bear, reading an invoice through a magnifying glass" decoding="async">
+            <div class="find up" data-mode="wait"><p class="m"></p><p class="find__say" aria-live="polite"></p><p class="find__why"></p><div class="find__do"><button class="yes" type="button">Correct it</button><button class="no" type="button">Leave it</button><button class="again" type="button">Start again</button></div></div>
+          </div>
         </article>
         <article class="card distiller" id="distiller" style="--i:2">
           <div class="card__text">

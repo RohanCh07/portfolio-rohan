@@ -4,7 +4,7 @@ import Lenis from './vendor/lenis.js';
 import { makeHero, clamp, ramp, lerp } from './hero.js';
 import { makeEmblem } from './emblem.js';
 import { splitLines } from './lines.js';
-import { lumida, distiller } from './demos.js';
+import { lumida, beardocs, distiller } from './demos.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const root = document.documentElement, media = q => matchMedia(q).matches;
@@ -91,9 +91,9 @@ for (const c of cards.slice(0, 2)) {
   // a blurred copy lies over each card. Fading it in costs far less than blurring live.
   const s = document.createElement('div'), b = document.createElement('div'); s.className = 'card__soft'; s.inert = true; s.setAttribute('aria-hidden', 'true'); b.className = 'card__blur'; b.append(...[...c.children].map(n => n.cloneNode(true))); s.append(b); c.append(s); c.soft = s;
 }
-// the demos run only while their card is on top. Lumida's blurred copy shows the finished map.
-const twin = lumida($('.card__soft .demo', cards[0])); cards[0].demo = lumida($('.demo', cards[0]), twin); cards[2].demo = distiller($('.demo', cards[2])); const demos = [cards[0].demo, twin, cards[2].demo];
-const frames = $$('.beardocs > .demo .frame');
+// the demos run only while their card is on top. The blurred copies show the finished state.
+const twin = lumida($('.card__soft .demo', cards[0])); cards[0].demo = lumida($('.demo', cards[0]), twin); cards[2].demo = distiller($('.demo', cards[2]));
+const twinBear = beardocs($('.card__soft .demo', cards[1])); cards[1].demo = beardocs($('.demo', cards[1]), twinBear); const demos = [...cards.map(c => c.demo), twin, twinBear];
 part(work, (d, near) => {
   if (calm) return; const p = d / view.h, k = [0, 1].map(i => clamp((p - .32 - i * 1.17) / .92)); let topCard = 0;
   cards.forEach((c, i) => {
@@ -104,7 +104,6 @@ part(work, (d, near) => {
     const o = ramp(.04, .7, b); c.soft.style.opacity = o; c.style.opacity = 1 - .35 * e;
   });
   cards.forEach((c, i) => { const on = near && i === topCard && p > -.35; if (c.on !== on) { c.on = on; c.classList.toggle('on', on); if (!on) c.demo?.reset(); } if (on) c.demo?.run(view.dt); });
-  if (cards[1].on) frames.forEach((f, i) => move(f, mouse.sx * (i - 2.6) * 7 * view.u, mouse.sy * (i - 2.6) * 5 * view.u));
   if (work.half !== k[0] > .6) { work.half = k[0] > .6; work.classList.toggle('half', work.half); } plates[0].style.opacity = 1 - k[1]; plates[1].style.opacity = 1 - k[0]; work.dim = ramp(2.72, 3.6, p); workDark.style.opacity = .55 * work.dim;
 });
 
@@ -246,7 +245,7 @@ async function start() {
   bar.classList.add('wait');
   try { const font = await (await fetch('js/letters.json')).json(); hero = makeHero(sky, font, innerWidth <= 760 ? 30000 : 60000, $('.fly__say').textContent); } catch (e) { console.warn('The 3D opening could not start.', e); hero = null; }
   root.classList.add(hero ? 'gl' : 'flat'); await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]);
-  measure(); for (const i of $$('.shot img')) i.decode().catch(() => {}); see($$('[data-sweep], .pj'), .22); see([sel], .3); if (calm) for (const d of demos) d.finish(); else twin.finish(); see([end], .42);
+  measure(); for (const i of $$('.shot img')) i.decode().catch(() => {}); see($$('[data-sweep], .pj'), .22); see([sel], .3); if (calm) for (const d of demos) d.finish(); else { twin.finish(); twinBear.finish(); } see([end], .42);
   requestAnimationFrame(t => { last = t; if (!hero) opened = 1; setTimeout(() => bar.classList.remove('wait'), calm || !hero ? 0 : 900); tick(t); });
 }
 sky.addEventListener('webglcontextlost', e => { e.preventDefault(); hero = null; root.classList.replace('gl', 'flat'); });
