@@ -1,4 +1,4 @@
-// The two small working pictures inside the project cards. Each one is drawn from a clock that only runs while its card is on top.
+// The three small working pictures inside the projects. Each one is drawn from a clock that only runs while it is on the screen.
 const NS = 'http://www.w3.org/2000/svg', svg = (tag, set, into) => { const e = document.createElementNS(NS, tag); for (const k in set) e.setAttribute(k, set[k]); into.append(e); return e; };
 const clamp = t => Math.min(1, Math.max(0, t)), ease = t => 1 - Math.pow(1 - clamp(t), 3), put = (e, text) => { if (e.textContent !== text) e.textContent = text; };
 const wave = (a, b, flat) => { const d = (b[0] - a[0]) * flat; return `M${a[0].toFixed(1)} ${a[1].toFixed(1)}C${(a[0] + d).toFixed(1)} ${a[1].toFixed(1)} ${(b[0] - d).toFixed(1)} ${b[1].toFixed(1)} ${b[0].toFixed(1)} ${b[1].toFixed(1)}`; };
@@ -12,7 +12,7 @@ const FOUND = [
   { at: [2, 1], where: 'orders.address_id', say: '41 orders go to an address that is gone.', why: 'The address was deleted. The orders still point to it.' },
   { at: [4, 7], where: 'payments.amount', say: '7 payments are bigger than their invoice.', why: 'Nothing in the database says that is not allowed.' },
 ];
-export function lumida(root, twin) {
+export function lumida(root) {
   const $ = s => root.querySelector(s), map = $('.map'), lines = $('.map svg'), find = $('.find'), links = [], tables = [], S = { t: 0, n: 0, hot: -1, busy: 0, seen: '' }, END = 7.2;
   for (const [a, b] of LINKS) links.push({ a, b, el: svg('path', { pathLength: 1 }, lines) });
   TABLES.forEach(([name, x, y, bad], i) => {
@@ -23,7 +23,7 @@ export function lumida(root, twin) {
     const on = S.hot >= 0 ? [S.hot] : S.t > 5.6 ? FOUND[S.n].at : [], near = new Set(on); links.forEach(l => { const hit = on.includes(l.a) || on.includes(l.b); l.el.classList.toggle('hot', hit); if (hit && S.hot >= 0) { near.add(l.a); near.add(l.b); } });
     map.classList.toggle('dim', on.length > 0); tables.forEach((e, i) => { e.classList.toggle('hot', on.includes(i)); e.classList.toggle('near', near.has(i)); });
   }
-  function tell() { const f = FOUND[S.n]; $('.find .m').textContent = f.where; $('.find__say').textContent = f.say; $('.find__why').textContent = f.why; twin?.show(S.n); }
+  function tell() { const f = FOUND[S.n]; $('.find .m').textContent = f.where; $('.find__say').textContent = f.say; $('.find__why').textContent = f.why; }
   function answer(yes) {
     if (S.busy) return; S.busy = 1; S.t = Math.max(S.t, END); draw(); $('.find__say').textContent = yes ? 'Confirmed.' : 'Dismissed.'; $('.find__why').textContent = yes ? 'Lumida will look for more like this one.' : 'Lumida won’t bring this up again.'; find.classList.add('told');
     setTimeout(() => { S.n = (S.n + 1) % FOUND.length; find.classList.remove('told'); tell(); light(); S.busy = 0; }, 1500);
@@ -36,7 +36,7 @@ export function lumida(root, twin) {
   }
   return {
     size() { const w = map.clientWidth, h = map.clientHeight; lines.setAttribute('viewBox', `0 0 ${w} ${h}`); for (const l of links) { const p = TABLES[l.a], q = TABLES[l.b], a = [p[1] * w, p[2] * h], b = [q[1] * w, q[2] * h]; l.el.setAttribute('d', Math.abs(a[0] - b[0]) < 2 ? `M${a}L${b}` : wave(a, b, .5)); } },
-    run(dt) { if (S.t < END) { S.t += dt; draw(); } }, reset() { if (S.t >= END || !S.t) return; S.t = 0; draw(); }, finish() { S.t = END; draw(); light(); }, show(n) { S.n = n; tell(); light(); },
+    run(dt) { if (S.t < END) { S.t += dt; draw(); } }, finish() { S.t = END; draw(); light(); },
   };
 }
 
@@ -67,12 +67,12 @@ export function distiller(root) {
       for (const [n, p] of [['gate', toGate], ['big', toBig], ['own', toOwn]]) { const l = p.getTotalLength(); spots[n] = Array.from({ length: 41 }, (_, i) => { const q = p.getPointAtLength(l * i / 40); return [q.x, q.y]; }); } draw(0);
     },
     run(dt) { S.t += dt; if (S.auto && !S.on && S.t > 2.4) { S.auto = false; set(true); } if (S.on) S.since += dt; draw(dt); },
-    reset() { S.t = 0; S.auto = true; S.own = 0; set(false); draw(0); }, finish() { S.auto = false; set(true); S.since = 99; for (let i = 0; i < 400; i++) draw(.03); },
+    finish() { S.auto = false; set(true); S.since = 99; for (let i = 0; i < 400; i++) draw(.03); },
   };
 }
 
 /* ---------- Bear Docs: an invoice is read, checked, and one line does not add up ---------- */
-export function beardocs(root, twin) {
+export function beardocs(root) {
   const $ = s => root.querySelector(s), paper = $('.bill'), scan = $('.scan'), fields = [...root.querySelectorAll('.f')], checks = [...root.querySelectorAll('.checks li')], note = $('.find'), S = { t: 0, said: '', busy: 0, end: 0 }, END = 4.6;
   const say = (top, text, why, mode) => { if (S.said === text) return; S.said = text; put($('.find .m'), top); put($('.find__say'), text); put($('.find__why'), why); note.dataset.mode = mode; };
   function draw() {
@@ -81,11 +81,11 @@ export function beardocs(root, twin) {
     const bad = S.t > 3.55; if (S.bad !== bad) { S.bad = bad; root.classList.toggle('caught', bad); }
     if (S.end) return; if (bad) say('SE/25-26/1741', 'Line 3: 6 × 720 is 4,320, not 4,400.', 'The invoice asks for 80 rupees too much, before tax.', 'ask'); else if (k >= 1) say('SE/25-26/1741', 'Checking the numbers.', 'Sums, tax and GST numbers.', 'wait'); else say('SE/25-26/1741', 'Reading the invoice.', 'Every value is taken off the page.', 'wait');
   }
-  function answer(fix) { if (S.end) return; S.end = 1; S.t = Math.max(S.t, END); draw(); root.classList.toggle('fixed', fix); put($('.amount'), fix ? '4,320.00' : '4,400.00'); say('SE/25-26/1741', fix ? 'Corrected to 4,320.' : 'Left as printed.', fix ? 'The old value is kept too. Ready for Excel, CSV or JSON.' : 'It stays marked, so nobody misses it later.', 'done'); twin?.show(fix); }
+  function answer(fix) { if (S.end) return; S.end = 1; S.t = Math.max(S.t, END); draw(); root.classList.toggle('fixed', fix); put($('.amount'), fix ? '4,320.00' : '4,400.00'); say('SE/25-26/1741', fix ? 'Corrected to 4,320.' : 'Left as printed.', fix ? 'The old value is kept too. Ready for Excel, CSV or JSON.' : 'It stays marked, so nobody misses it later.', 'done'); }
   function again() { S.end = 0; S.t = 0; root.classList.remove('fixed'); put($('.amount'), '4,400.00'); draw(); }
-  $('.yes').addEventListener('click', () => answer(true)); $('.no').addEventListener('click', () => answer(false)); $('.again').addEventListener('click', () => { again(); twin?.show(null); });
+  $('.yes').addEventListener('click', () => answer(true)); $('.no').addEventListener('click', () => answer(false)); $('.again').addEventListener('click', () => { again(); });
   return {
     size() { S.h = paper.offsetHeight; for (const f of fields) { let y = 0, e = f; while (e && e !== paper) { y += e.offsetTop; e = e.offsetParent; } f.y = y; } draw(); },
-    run(dt) { if (S.t < END) { S.t += dt; draw(); } }, reset() { if (S.t >= END || !S.t) return; S.t = 0; draw(); }, finish() { S.t = END; draw(); }, show(fix) { S.end = 0; S.said = ''; S.t = END; draw(); if (fix !== null) answer(fix); else { root.classList.remove('fixed'); put($('.amount'), '4,400.00'); } },
+    run(dt) { if (S.t < END) { S.t += dt; draw(); } }, finish() { S.t = END; draw(); },
   };
 }

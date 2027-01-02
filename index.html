@@ -88,7 +88,7 @@
 <header class="bar">
   <nav aria-label="Main"><div class="bar__row" data-tone="dark"><a class="bar__home" href="#top" aria-label="Rohan Chauhan, back to the top"><svg class="r" viewBox="0 0 44 44" aria-hidden="true"><rect width="20" height="44" rx="3"/><path d="M24 0h6a14 14 0 0 1 0 28h-6z"/><path d="M24 31h7l13 13H24z"/></svg></a><a class="bar__cv" href="assets/Rohan-Chauhan-Resume.pdf" download>Resume<svg viewBox="0 0 14 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M7 1v10M2.5 6.8L7 11.3l4.5-4.5M1 15h12"/></svg></a><button class="bar__menu" type="button" aria-expanded="false" aria-controls="menu"><span>Menu</span><i></i></button></div>
   <div class="bar__row" data-tone="dark" aria-hidden="true"><a class="bar__home" href="#top" tabindex="-1" aria-label="Rohan Chauhan, back to the top"><svg class="r" viewBox="0 0 44 44" aria-hidden="true"><rect width="20" height="44" rx="3"/><path d="M24 0h6a14 14 0 0 1 0 28h-6z"/><path d="M24 31h7l13 13H24z"/></svg></a><a class="bar__cv" href="assets/Rohan-Chauhan-Resume.pdf" download tabindex="-1">Resume<svg viewBox="0 0 14 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M7 1v10M2.5 6.8L7 11.3l4.5-4.5M1 15h12"/></svg></a><button class="bar__menu" type="button" tabindex="-1" aria-expanded="false" aria-controls="menu"><span>Menu</span><i></i></button></div>
-    <div class="menu" id="menu" inert><a href="#work" style="--i:0">Work</a><a href="#projects" style="--i:1">Projects</a><a href="#career" style="--i:2">Career</a><a href="#about" style="--i:3">About</a><a href="#contact" style="--i:4">Contact</a></div></nav>
+    <div class="menu" id="menu" inert><a href="#work" style="--i:0">Work</a><a href="#skills" style="--i:1">Skills</a><a href="#career" style="--i:2">Career</a><a href="#about" style="--i:3">About</a><a href="#contact" style="--i:4">Contact</a></div></nav>
 </header>
 
 <main>
@@ -109,39 +109,24 @@
     </div>
   </section>
 
-  <section class="sel" data-tone="light">
-    <i class="rule" aria-hidden="true"></i>
-    <p class="sel__tag m"><b>3</b> Selected works</p>
-    <h2><span><b>I like the parts</b></span><span><b>nobody demos.</b></span><span><b>Here are three.</b></span></h2>
-    <div class="ring" aria-hidden="true"><svg viewBox="0 0 270 270"><g class="ring__marks"></g><defs><path id="ringpath" d="M135 135m-103.500 0a103.500 103.500 0 1 1 207 0a103.500 103.500 0 1 1 -207 0"/></defs><g class="ring__words" transform="rotate(28 135 135)"><text><textPath href="#ringpath" startOffset="4">ROHAN CHAUHAN</textPath></text><text><textPath href="#ringpath" startOffset="329">BACKEND AND AI</textPath></text></g></svg><canvas width="480" height="480"></canvas></div>
-    <ol class="index">
-      <li><a href="#lumida" data-card="0"><b>Lumida</b><span>Finds what is quietly broken in a database</span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 10h15M10.500 3.500 17 10l-6.500 6.500"/></svg></a></li>
-      <li><a href="#beardocs" data-card="1"><b>Bear Docs</b><span>Reads GST invoices and catches the mistakes</span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 10h15M10.500 3.500 17 10l-6.500 6.500"/></svg></a></li>
-      <li><a href="#distiller" data-card="2"><b>Distiller</b><span>Moves repeated AI calls to a small model</span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 10h15M10.500 3.500 17 10l-6.500 6.500"/></svg></a></li>
-    </ol>
-  </section>
-
-  <section class="work" id="work" data-tone="light"><i class="sr" id="capabilities"></i>
-    <div class="stage">
-      <div class="deck"><i class="plate p2" aria-hidden="true"></i><i class="plate p1" aria-hidden="true"></i>
-        <article class="card lumida" id="lumida" style="--i:0">
-          <div class="card__text">
-            <h3>Lumida</h3>
-            <p class="card__say">Reads your database while you sleep. In the morning it tells you what is quietly broken, and why.</p>
-            <div class="card__foot"><dl><div><dt>Hidden links</dt><dd>15 of 15 found</dd></div><div><dt>Planted problems</dt><dd>13 of 13 found</dd></div><div><dt>False alarms</dt><dd>None</dd></div></dl><a class="go" href="/work/lumida">See the study<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 10h15M10.500 3.500 17 10l-6.500 6.500"/></svg></a></div>
-          </div>
+  <section class="more" id="work" data-tone="black"><i class="sr" id="projects"></i>
+    <div class="grid" aria-hidden="true"><i></i><i></i><i></i><i></i></div><i class="veil" aria-hidden="true"></i>
+    <h2 class="more__title" data-sweep><span class="l"><b>Three projects.</b></span><span class="l"><b>Three jobs nobody wants.</b></span></h2>
+      <article class="pj right lumida" id="lumida">
+        <div class="pj__pic">
           <div class="demo">
             <p class="demo__top"><span><b class="links">0</b> of 15 hidden links</span><span><b class="bads">0</b> of 13 planted problems</span><em>Sample data</em></p>
             <div class="map"><svg fill="none" aria-hidden="true"></svg></div>
             <div class="find"><p class="m"></p><p class="find__say" aria-live="polite"></p><p class="find__why"></p><div class="find__do"><button class="yes" type="button">Confirm</button><button class="no" type="button">Dismiss</button></div></div>
           </div>
-        </article>
-        <article class="card beardocs" id="beardocs" style="--i:1">
-          <div class="card__text">
-            <h3>Bear Docs</h3>
-            <p class="card__say">Reads a GST invoice, checks the sums and the tax, and shows you what needs a second look.</p>
-            <div class="card__foot"><dl><div><dt>Sample invoices</dt><dd>Read in 1.6 to 3.1 seconds</dd></div><div><dt>You get</dt><dd>Excel, CSV or JSON</dd></div><div><dt>Built by</dt><dd>A team of two, 2026</dd></div></dl><a class="go" href="https://invoice-saas-flax.vercel.app/">Visit the site<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 10h15M10.500 3.500 17 10l-6.500 6.500"/></svg></a></div>
-          </div>
+          <i class="pj__block"></i></div>
+        <span class="tag tl">[ data quality ]</span><span class="tag tr">[ finds hidden links ]</span><span class="tag bl">[ read only ]</span><span class="tag br">[ 2026 ]</span>
+        <div class="pj__brief"><p data-lines>Bad data rarely breaks loudly. It hides in the links between tables that nobody wrote down. Lumida connects read only, finds those links by itself, learns what normal looks like, and explains each problem with the evidence. On a test database it found all 13 problems planted in it, with no false alarms.</p><h3><a href="/work/lumida">Lumida</a></h3></div>
+        <span class="side-word" aria-hidden="true"><svg class="r" viewBox="0 0 44 44" aria-hidden="true"><rect width="20" height="44" rx="3"/><path d="M24 0h6a14 14 0 0 1 0 28h-6z"/><path d="M24 31h7l13 13H24z"/></svg>Brief</span>
+        <a class="pj__go" href="/work/lumida"><span>Read the study &nbsp;→</span></a>
+      </article>
+      <article class="pj left beardocs" id="beardocs">
+        <div class="pj__pic">
           <div class="demo">
             <div class="bill" aria-label="A sample invoice"><p class="bill__head"><b>Tax invoice</b><em>Sample</em></p>
               <div class="bill__who"><p><span class="f">Shree Electricals Pvt Ltd</span><br>Bhosari, Pune<br>GSTIN <span class="f">27AABCS1429B1ZB</span></p><p>Invoice no.<br><span class="f">SE/25-26/1741</span><br><span class="f">04-12-2026</span></p></div>
@@ -152,83 +137,61 @@
             <img class="bear" src="img/bear.webp" width="498" height="640" alt="The Bear Docs bear, reading an invoice through a magnifying glass" decoding="async">
             <div class="find up" data-mode="wait"><p class="m"></p><p class="find__say" aria-live="polite"></p><p class="find__why"></p><div class="find__do"><button class="yes" type="button">Correct it</button><button class="no" type="button">Leave it</button><button class="again" type="button">Start again</button></div></div>
           </div>
-        </article>
-        <article class="card distiller" id="distiller" style="--i:2">
-          <div class="card__text">
-            <h3>Distiller</h3>
-            <p class="card__say">Learns the AI calls your app keeps repeating, and moves them to a small model you own.</p>
-            <div class="card__foot"><dl><div><dt>To adopt it</dt><dd>Change one line</dd></div><div><dt>Works today</dt><dd>Gateway and command line</dd></div><div><dt>Being built</dt><dd>Training and routing</dd></div></dl><a class="go" href="/work/distiller">See the study<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 10h15M10.500 3.500 17 10l-6.500 6.500"/></svg></a></div>
-          </div>
+          <i class="pj__block"></i></div>
+        <span class="tag tl">[ GST invoices ]</span><span class="tag tr">[ sample invoice ]</span><span class="tag bl">[ Excel, CSV, JSON ]</span><span class="tag br">[ team of two ]</span>
+        <div class="pj__brief"><p data-lines>Invoices arrive as PDFs and photos. Someone types them in, then adds them up again by hand. Bear Docs reads the page, checks the sums, the tax and the GST numbers, and points at whatever needs a second look. What comes out is a clean spreadsheet. Built by a team of two.</p><h3><a href="https://invoice-saas-flax.vercel.app/">Bear Docs</a></h3></div>
+        <span class="side-word" aria-hidden="true"><svg class="r" viewBox="0 0 44 44" aria-hidden="true"><rect width="20" height="44" rx="3"/><path d="M24 0h6a14 14 0 0 1 0 28h-6z"/><path d="M24 31h7l13 13H24z"/></svg>Brief</span>
+        <a class="pj__go" href="https://invoice-saas-flax.vercel.app/"><span>Visit the site &nbsp;→</span></a>
+      </article>
+      <article class="pj right distiller" id="distiller">
+        <div class="pj__pic">
           <div class="demo">
             <div class="code"><p class="code__line"><span>client = OpenAI(</span><span class="old">base_url="https://api.openai.com/v1"</span><span class="new">base_url="http://distiller:8000/v1"</span><span>)</span></p><button class="switch" type="button" aria-pressed="false"><i></i><b>Change the line</b></button></div>
             <div class="flow"><svg fill="none" aria-hidden="true"></svg><span class="node app">Your app</span><span class="node gate">Distiller</span><span class="node big">Large model<i><u></u></i></span><span class="node mine">Small model, yours<i><u></u></i></span><p class="key"><span>A call you repeat</span><span>A new kind of call</span></p></div>
             <ol class="steps"><li><i></i>Log the calls</li><li><i></i>Train on them</li><li><i></i>Test quietly</li><li><i></i>Move them over</li></ol>
           </div>
-        </article>
-      </div>
+          <i class="pj__block"></i></div>
+        <span class="tag tl">[ AI costs ]</span><span class="tag tr">[ how it will work ]</span><span class="tag bl">[ one line to adopt ]</span><span class="tag br">[ in progress ]</span>
+        <div class="pj__brief"><p data-lines>Companies pay a large model to answer the same kind of question all day. Distiller sits in between, logs the calls that keep repeating, and trains a small model you own to copy those answers. The gateway works today. Training and routing are still being built.</p><h3><a href="/work/distiller">Distiller</a></h3></div>
+        <span class="side-word" aria-hidden="true"><svg class="r" viewBox="0 0 44 44" aria-hidden="true"><rect width="20" height="44" rx="3"/><path d="M24 0h6a14 14 0 0 1 0 28h-6z"/><path d="M24 31h7l13 13H24z"/></svg>Brief</span>
+        <a class="pj__go" href="/work/distiller"><span>Read the study &nbsp;→</span></a>
+      </article>
+    <div class="rest">
+      <p class="tag">[ also built ]</p>
+      <h2 class="rest__title" data-sweep><span class="l"><b>And eight smaller ones.</b></span></h2>
+      <ul class="rest__list">
+        <li class="it"><a class="it__head" href="/work/repo-safety"><h3>Repo-Safety</h3><span>Checks a stranger’s code before you open it</span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 10h15M10.500 3.500 17 10l-6.500 6.500"/></svg></a><div class="it__in"><div class="it__box"><p>Point it at a repo or ZIP, like a take-home test, and it looks for malware that runs by itself. 11 rules, and it never runs the code.<br><em>TypeScript, Node.js, VS Code, Chrome</em></p><a class="it__go" href="/work/repo-safety" tabindex="-1">Read the study<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 10h15M10.500 3.500 17 10l-6.500 6.500"/></svg></a><img src="img/p-repo.webp" width="1546" height="888" alt="" loading="lazy" decoding="async"></div></div></li>
+        <li class="it"><a class="it__head" href="/work/ramanujan"><h3>Ramanujan</h3><span>Answers business questions inside Teams</span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 10h15M10.500 3.500 17 10l-6.500 6.500"/></svg></a><div class="it__in"><div class="it__box"><p>Ask in plain English and get the answer from company data in seconds. It checks what each person is allowed to see.<br><em>Gemini, Vertex AI, BigQuery, FastAPI</em></p><a class="it__go" href="/work/ramanujan" tabindex="-1">Read the study<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 10h15M10.500 3.500 17 10l-6.500 6.500"/></svg></a><img src="img/p-rama.webp" width="1546" height="888" alt="" loading="lazy" decoding="async"></div></div></li>
+        <li class="it"><a class="it__head" href="/work/procurement"><h3>Procurement</h3><span>Runs sourcing through a WhatsApp chat</span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 10h15M10.500 3.500 17 10l-6.500 6.500"/></svg></a><div class="it__in"><div class="it__box"><p>People say what they need in plain words. The agent takes it through the sourcing steps.<br><em>FastAPI, WhatsApp Business API</em></p><a class="it__go" href="/work/procurement" tabindex="-1">Read the study<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 10h15M10.500 3.500 17 10l-6.500 6.500"/></svg></a><img src="img/p-proc.webp" width="1546" height="888" alt="" loading="lazy" decoding="async"></div></div></li>
+        <li class="it"><a class="it__head" href="/work/supplierinv"><h3>SupplierInv</h3><span>Turns supplier invoices into checked data</span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 10h15M10.500 3.500 17 10l-6.500 6.500"/></svg></a><div class="it__in"><div class="it__box"><p>Reads invoices of any layout, checks them against a strict schema, and reconciles them.<br><em>Gemini, AWS Textract, Kafka, BigQuery</em></p><a class="it__go" href="/work/supplierinv" tabindex="-1">Read the study<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 10h15M10.500 3.500 17 10l-6.500 6.500"/></svg></a><img src="img/p-inv.webp" width="1546" height="888" alt="" loading="lazy" decoding="async"></div></div></li>
+        <li class="it"><a class="it__head" href="/work/payment-advice"><h3>Payment Advice</h3><span>Matches customer payments to open invoices</span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 10h15M10.500 3.500 17 10l-6.500 6.500"/></svg></a><div class="it__in"><div class="it__box"><p>Reads the papers customers send with a payment, checks them against the ERP, and maps every payment for the finance team.<br><em>LayoutLMv3, Qdrant, Gemini, Kafka</em></p><a class="it__go" href="/work/payment-advice" tabindex="-1">Read the study<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 10h15M10.500 3.500 17 10l-6.500 6.500"/></svg></a><img src="img/p-advice.webp" width="1546" height="888" alt="" loading="lazy" decoding="async"></div></div></li>
+        <li class="it"><a class="it__head" href="/work/cerebra"><h3>Cerebra</h3><span>Turns one sentence into a purchase request</span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 10h15M10.500 3.500 17 10l-6.500 6.500"/></svg></a><div class="it__in"><div class="it__box"><p>Type what you need. It drafts the purchase request or the RFQ for you, inside Credlex.<br><em>Python, LLMs, REST APIs</em></p><a class="it__go" href="/work/cerebra" tabindex="-1">Read the study<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 10h15M10.500 3.500 17 10l-6.500 6.500"/></svg></a><span class="it__blank" aria-hidden="true">Cerebra</span></div></div></li>
+        <li class="it"><a class="it__head" href="/work/bug-detection"><h3>Bug Detection</h3><span>Catches errors while you type</span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 10h15M10.500 3.500 17 10l-6.500 6.500"/></svg></a><div class="it__in"><div class="it__box"><p>A VS Code extension with two modes. One explains the error and teaches you, the other fixes it.<br><em>TypeScript, FastAPI, RAG</em></p><a class="it__go" href="/work/bug-detection" tabindex="-1">Read the study<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 10h15M10.500 3.500 17 10l-6.500 6.500"/></svg></a><span class="it__blank" aria-hidden="true">Bug Detection</span></div></div></li>
+        <li class="it"><a class="it__head" href="/work/blockauth"><h3>BlockAuth</h3><span>Lets devices prove who they are</span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 10h15M10.500 3.500 17 10l-6.500 6.500"/></svg></a><div class="it__in"><div class="it__box"><p>A research paper on identity for IoT devices without a central server, presented at ICSDS 2025.<br><em>Blockchain, decentralised identity</em></p><a class="it__go" href="/work/blockauth" tabindex="-1">Read the study<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 10h15M10.500 3.500 17 10l-6.500 6.500"/></svg></a><span class="it__blank" aria-hidden="true">BlockAuth</span></div></div></li>
+      </ul>
     </div>
   </section>
 
-  <section class="more" id="projects" data-tone="black">
-    <div class="grid" aria-hidden="true"><i></i><i></i><i></i><i></i></div><i class="veil" aria-hidden="true"></i>
-    <h2 class="more__title" data-sweep><span class="l"><b>Eight more projects.</b></span><span class="l"><b>One annoying job each.</b></span></h2>
-      <article class="pj right">
-        <a class="pj__pic" href="/work/repo-safety" aria-label="Repo-Safety, read the study"><img src="img/p-repo.webp" width="1546" height="888" alt="" loading="lazy" decoding="async"><i class="pj__block"></i></a>
-        <span class="tag tl">[ security ]</span><span class="tag tr">[ reads, never runs ]</span><span class="tag bl">[ 11 rules ]</span><span class="tag br">[ TypeScript ]</span>
-        <div class="pj__brief"><p data-lines>One or two lines about the problem go here. What was slow, annoying or risky before, and who had to live with it every day. Then one line on what this project does about it, and the single result worth remembering. Short enough to read while scrolling.</p><h3>Repo-Safety</h3></div>
-        <span class="side-word" aria-hidden="true"><svg class="r" viewBox="0 0 44 44" aria-hidden="true"><rect width="20" height="44" rx="3"/><path d="M24 0h6a14 14 0 0 1 0 28h-6z"/><path d="M24 31h7l13 13H24z"/></svg>Brief</span>
-        <a class="pj__go" href="/work/repo-safety" tabindex="-1" aria-hidden="true"><span>Read the study &nbsp;→</span></a>
-      </article>
-      <article class="pj left">
-        <a class="pj__pic" href="/work/ramanujan" aria-label="Ramanujan, read the study"><img src="img/p-rama.webp" width="1546" height="888" alt="" loading="lazy" decoding="async"><i class="pj__block"></i></a>
-        <span class="tag tl">[ analytics ]</span><span class="tag tr">[ lives in Teams ]</span><span class="tag bl">[ plain English ]</span><span class="tag br">[ Moglix ]</span>
-        <div class="pj__brief"><p data-lines>Business teams had questions about their numbers every day, but the answers sat behind SQL and dashboards. Ramanujan takes the question in Microsoft Teams, in plain English, writes the query, checks what that person is allowed to see, and replies with the answer in seconds.</p><h3>Ramanujan</h3></div>
-        <span class="side-word" aria-hidden="true"><svg class="r" viewBox="0 0 44 44" aria-hidden="true"><rect width="20" height="44" rx="3"/><path d="M24 0h6a14 14 0 0 1 0 28h-6z"/><path d="M24 31h7l13 13H24z"/></svg>Brief</span>
-        <a class="pj__go" href="/work/ramanujan" tabindex="-1" aria-hidden="true"><span>Read the study &nbsp;→</span></a>
-      </article>
-      <article class="pj right">
-        <a class="pj__pic" href="/work/procurement" aria-label="Procurement, read the study"><img src="img/p-proc.webp" width="1546" height="888" alt="" loading="lazy" decoding="async"><i class="pj__block"></i></a>
-        <span class="tag tl">[ agent ]</span><span class="tag tr">[ lives in WhatsApp ]</span><span class="tag bl">[ sourcing ]</span><span class="tag br">[ Moglix ]</span>
-        <div class="pj__brief"><p data-lines>One or two lines about the problem go here. What was slow, annoying or risky before, and who had to live with it every day. Then one line on what this project does about it, and the single result worth remembering. Short enough to read while scrolling.</p><h3>Procurement</h3></div>
-        <span class="side-word" aria-hidden="true"><svg class="r" viewBox="0 0 44 44" aria-hidden="true"><rect width="20" height="44" rx="3"/><path d="M24 0h6a14 14 0 0 1 0 28h-6z"/><path d="M24 31h7l13 13H24z"/></svg>Brief</span>
-        <a class="pj__go" href="/work/procurement" tabindex="-1" aria-hidden="true"><span>Read the study &nbsp;→</span></a>
-      </article>
-      <article class="pj left">
-        <a class="pj__pic" href="/work/supplierinv" aria-label="SupplierInv, read the study"><img src="img/p-inv.webp" width="1546" height="888" alt="" loading="lazy" decoding="async"><i class="pj__block"></i></a>
-        <span class="tag tl">[ invoices ]</span><span class="tag tr">[ checked line by line ]</span><span class="tag bl">[ reconciled ]</span><span class="tag br">[ Moglix ]</span>
-        <div class="pj__brief"><p data-lines>One or two lines about the problem go here. What was slow, annoying or risky before, and who had to live with it every day. Then one line on what this project does about it, and the single result worth remembering. Short enough to read while scrolling.</p><h3>SupplierInv</h3></div>
-        <span class="side-word" aria-hidden="true"><svg class="r" viewBox="0 0 44 44" aria-hidden="true"><rect width="20" height="44" rx="3"/><path d="M24 0h6a14 14 0 0 1 0 28h-6z"/><path d="M24 31h7l13 13H24z"/></svg>Brief</span>
-        <a class="pj__go" href="/work/supplierinv" tabindex="-1" aria-hidden="true"><span>Read the study &nbsp;→</span></a>
-      </article>
-      <article class="pj right">
-        <a class="pj__pic" href="/work/payment-advice" aria-label="Payment Advice, read the study"><img src="img/p-advice.webp" width="1546" height="888" alt="" loading="lazy" decoding="async"><i class="pj__block"></i></a>
-        <span class="tag tl">[ finance ]</span><span class="tag tr">[ in production ]</span><span class="tag bl">[ 100+ pages in 0.2 s ]</span><span class="tag br">[ Moglix ]</span>
-        <div class="pj__brief"><p data-lines>When a customer pays, they send a document listing which invoices the money covers, and every customer uses a different layout. This reads it, checks it against the ERP and the bank, and maps the payment to the right open invoices. Before, that matching was done by hand.</p><h3>Payment Advice</h3></div>
-        <span class="side-word" aria-hidden="true"><svg class="r" viewBox="0 0 44 44" aria-hidden="true"><rect width="20" height="44" rx="3"/><path d="M24 0h6a14 14 0 0 1 0 28h-6z"/><path d="M24 31h7l13 13H24z"/></svg>Brief</span>
-        <a class="pj__go" href="/work/payment-advice" tabindex="-1" aria-hidden="true"><span>Read the study &nbsp;→</span></a>
-      </article>
-      <article class="pj left">
-        <a class="pj__pic" href="/work/cerebra" aria-label="Cerebra, read the study"><span class="blank b1" style="--f:1.00"><b>Cerebra</b></span><i class="pj__block"></i></a>
-        <span class="tag tl">[ assistant ]</span><span class="tag tr">[ picture goes here ]</span><span class="tag bl">[ label ]</span><span class="tag br">[ label ]</span>
-        <div class="pj__brief"><p data-lines>One or two lines about the problem go here. What was slow, annoying or risky before, and who had to live with it every day. Then one line on what this project does about it, and the single result worth remembering. Short enough to read while scrolling.</p><h3>Cerebra</h3></div>
-        <span class="side-word" aria-hidden="true"><svg class="r" viewBox="0 0 44 44" aria-hidden="true"><rect width="20" height="44" rx="3"/><path d="M24 0h6a14 14 0 0 1 0 28h-6z"/><path d="M24 31h7l13 13H24z"/></svg>Brief</span>
-        <a class="pj__go" href="/work/cerebra" tabindex="-1" aria-hidden="true"><span>Read the study &nbsp;→</span></a>
-      </article>
-      <article class="pj right">
-        <a class="pj__pic" href="/work/bug-detection" aria-label="Bug Detection, read the study"><span class="blank b2" style="--f:0.72"><b>Bug Detection</b></span><i class="pj__block"></i></a>
-        <span class="tag tl">[ developer tool ]</span><span class="tag tr">[ picture goes here ]</span><span class="tag bl">[ label ]</span><span class="tag br">[ label ]</span>
-        <div class="pj__brief"><p data-lines>One or two lines about the problem go here. What was slow, annoying or risky before, and who had to live with it every day. Then one line on what this project does about it, and the single result worth remembering. Short enough to read while scrolling.</p><h3>Bug Detection</h3></div>
-        <span class="side-word" aria-hidden="true"><svg class="r" viewBox="0 0 44 44" aria-hidden="true"><rect width="20" height="44" rx="3"/><path d="M24 0h6a14 14 0 0 1 0 28h-6z"/><path d="M24 31h7l13 13H24z"/></svg>Brief</span>
-        <a class="pj__go" href="/work/bug-detection" tabindex="-1" aria-hidden="true"><span>Read the study &nbsp;→</span></a>
-      </article>
-      <article class="pj left">
-        <a class="pj__pic" href="/work/blockauth" aria-label="BlockAuth, read the study"><span class="blank b0" style="--f:1.00"><b>BlockAuth</b></span><i class="pj__block"></i></a>
-        <span class="tag tl">[ identity ]</span><span class="tag tr">[ picture goes here ]</span><span class="tag bl">[ label ]</span><span class="tag br">[ label ]</span>
-        <div class="pj__brief"><p data-lines>One or two lines about the problem go here. What was slow, annoying or risky before, and who had to live with it every day. Then one line on what this project does about it, and the single result worth remembering. Short enough to read while scrolling.</p><h3>BlockAuth</h3></div>
-        <span class="side-word" aria-hidden="true"><svg class="r" viewBox="0 0 44 44" aria-hidden="true"><rect width="20" height="44" rx="3"/><path d="M24 0h6a14 14 0 0 1 0 28h-6z"/><path d="M24 31h7l13 13H24z"/></svg>Brief</span>
-        <a class="pj__go" href="/work/blockauth" tabindex="-1" aria-hidden="true"><span>Read the study &nbsp;→</span></a>
-      </article>
-    <span class="badge" aria-hidden="true">Open</span>
+  <section class="skills" id="skills" data-tone="orange"><i class="sr" id="capabilities"></i>
+    <div class="grid" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <p class="tag">[ skills ]</p><h2 class="sr">Skills</h2>
+    <p class="sk__note">Five things I do most of the time. The tools change from project to project, but the job stays the same: take something messy, make it dependable, and leave it easy to read for whoever opens it next.</p>
+    <div class="sk__stamp" aria-hidden="true"><img src="img/stamp-blank.webp" width="404" height="476" alt=""><div><canvas width="360" height="420"></canvas></div></div>
+    <ul class="sk" data-sweep>
+        <li><button class="sk__b" type="button" aria-expanded="false" aria-controls="sk-panel"><span class="l"><b>Backends &amp; APIs</b></span><svg class="sk__arrow" viewBox="0 0 62 56" fill="none" stroke="currentColor" stroke-width="7" aria-hidden="true"><path d="M0 28h54M30 3l25 25-25 25"/></svg></button></li>
+        <li><button class="sk__b" type="button" aria-expanded="false" aria-controls="sk-panel"><span class="l"><b>Data pipelines</b></span><svg class="sk__arrow" viewBox="0 0 62 56" fill="none" stroke="currentColor" stroke-width="7" aria-hidden="true"><path d="M0 28h54M30 3l25 25-25 25"/></svg></button></li>
+        <li><button class="sk__b" type="button" aria-expanded="false" aria-controls="sk-panel"><span class="l"><b>LLM apps &amp; RAG</b></span><svg class="sk__arrow" viewBox="0 0 62 56" fill="none" stroke="currentColor" stroke-width="7" aria-hidden="true"><path d="M0 28h54M30 3l25 25-25 25"/></svg></button></li>
+        <li><button class="sk__b" type="button" aria-expanded="false" aria-controls="sk-panel"><span class="l"><b>AI agents</b></span><svg class="sk__arrow" viewBox="0 0 62 56" fill="none" stroke="currentColor" stroke-width="7" aria-hidden="true"><path d="M0 28h54M30 3l25 25-25 25"/></svg></button></li>
+        <li><button class="sk__b" type="button" aria-expanded="false" aria-controls="sk-panel"><span class="l"><b>Reading documents</b></span><svg class="sk__arrow" viewBox="0 0 62 56" fill="none" stroke="currentColor" stroke-width="7" aria-hidden="true"><path d="M0 28h54M30 3l25 25-25 25"/></svg></button></li>
+    </ul>
+    <div class="sk__panel" id="sk-panel"><div class="sk__in">
+        <div class="sk__one"><p class="tag">[ Backends &amp; APIs ]</p><p class="sk__text">Endpoints with validation, login and roles, in services that stay readable as they grow.</p><ul><li>Python</li><li>FastAPI</li><li>Django</li><li>PostgreSQL</li><li>MongoDB</li><li>Docker</li><li>AWS</li></ul></div>
+        <div class="sk__one"><p class="tag">[ Data pipelines ]</p><p class="sk__text">Streams that move data and check it on the way, so the numbers at the end can be trusted.</p><ul><li>Kafka</li><li>Pandas</li><li>PostgreSQL</li><li>MySQL</li><li>CI/CD</li></ul></div>
+        <div class="sk__one"><p class="tag">[ LLM apps &amp; RAG ]</p><p class="sk__text">Assistants that work on real data, with answers grounded in your own documents.</p><ul><li>Gemini</li><li>LangChain</li><li>RAG</li></ul></div>
+        <div class="sk__one"><p class="tag">[ AI agents ]</p><p class="sk__text">Workflows where a model takes several steps to finish a job, inside the tools people already use.</p><ul><li>LangGraph</li><li>LangChain</li><li>FastAPI</li></ul></div>
+        <div class="sk__one"><p class="tag">[ Reading documents ]</p><p class="sk__text">Scans and PDFs turned into clean records that other software can use.</p><ul><li>OCR</li><li>Vision models</li><li>PyTorch</li><li>Scikit-learn</li></ul></div>
+        <button class="sk__x" type="button" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2 2l20 20M22 2 2 22"/></svg></button>
+        <a class="sk__go" href="#contact">Let’s connect<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 10h15M10.500 3.500 17 10l-6.500 6.500"/></svg></a></div></div>
   </section>
 
   <div class="paper">
